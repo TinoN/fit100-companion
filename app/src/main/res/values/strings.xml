@@ -1,0 +1,471 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fit100 Companion</string>
+
+    <!-- Navigation -->
+    <string name="tab_home">Home</string>
+    <string name="tab_activities">Activities</string>
+    <string name="tab_profile">Profile</string>
+    <string name="action_back">Back</string>
+    <string name="action_share">Share or export</string>
+
+    <!-- Sample mode -->
+    <string name="sample_banner_title">Sample data</string>
+    <string name="sample_banner_body">Invented sessions to explore the app. Nothing here comes from your watch.</string>
+    <string name="sample_banner_show_watch_data">Show my data</string>
+    <string name="watch_session_source">Recorded with your Fit100 M</string>
+
+    <!-- Home -->
+    <string name="home_today">Today</string>
+    <string name="home_yesterday">Yesterday</string>
+    <string name="home_day_previous">Previous day</string>
+    <string name="home_day_next">Next day</string>
+    <string name="home_day_back_to_today">Show today</string>
+    <string name="home_goals_title">Daily goals</string>
+    <string name="home_week_title">Steps this week</string>
+    <string name="home_week_title_earlier">Steps, %1$s</string>
+    <string name="home_week_range">%1$s to %2$s</string>
+    <string name="home_recent_title">Recent activities</string>
+    <string name="home_recent_all">See all</string>
+    <string name="home_health_title">Health</string>
+    <string name="home_empty_title">No data yet</string>
+    <string name="home_empty_body_paired">Your watch is paired. After a sync, your day, your workouts and your sleep appear here.</string>
+    <string name="home_empty_body">Once your watch is synced, your day appears here. Pair it in Profile, or turn on sample data there to look around.</string>
+    <string name="goal_steps">Steps</string>
+    <string name="goal_calories">Calories</string>
+    <string name="goal_distance">Distance</string>
+    <string name="goal_active_time">Active time</string>
+    <string name="goal_sleep">Sleep</string>
+    <string name="goal_of">of %1$s</string>
+    <string name="goal_progress">%1$s: %2$s of %3$s</string>
+    <string name="goal_progress_reached">%1$s: %2$s of %3$s, reached</string>
+    <string name="home_goals_edit">Edit</string>
+    <string name="goals_edit">Edit goals</string>
+    <string name="goals_title">Daily goals</string>
+    <string name="goals_intro">Your targets for the rings and bars on Home and for the calendar. They stay on this phone and are never sent to your watch. Changes are saved as you make them.</string>
+    <string name="goals_unit_steps">steps</string>
+    <string name="goals_unit_kcal">kcal</string>
+    <string name="goals_unit_km">km</string>
+    <string name="goals_unit_min">min</string>
+    <string name="goals_unit_hours">h</string>
+    <string name="goals_range">%1$s to %2$s %3$s</string>
+    <string name="goals_error_range">Choose %1$s. Your goal stays at %2$s.</string>
+    <string name="goals_error_number">Enter a whole number. Your goal stays at %1$s.</string>
+    <string name="goals_error_sleep">Enter hours and minutes like 7:30, or hours like 7.5. Your goal stays at %1$s.</string>
+    <string name="goals_lower">Lower %1$s goal</string>
+    <string name="goals_raise">Raise %1$s goal</string>
+    <string name="goals_reset">Reset to defaults</string>
+    <string name="goals_defaults">Defaults: %1$s</string>
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_today">Today</string>
+    <string name="calendar_previous">Previous month</string>
+    <string name="calendar_next">Next month</string>
+    <string name="calendar_no_workouts_month">No activities this month</string>
+    <plurals name="calendar_workouts">
+        <item quantity="one">%d workout</item>
+        <item quantity="other">%d workouts</item>
+    </plurals>
+    <string name="calendar_legend_workout">Activity</string>
+    <string name="calendar_legend_goals">Daily goals reached</string>
+    <string name="calendar_pick_day">Tap a day to see its workouts, meditations and daily goals.</string>
+    <plurals name="calendar_goals_reached">
+        <item quantity="one">%1$d of %2$d daily goal reached</item>
+        <item quantity="other">%1$d of %2$d daily goals reached</item>
+    </plurals>
+    <string name="calendar_no_daily_data">No daily activity or sleep from the watch for this day.</string>
+    <string name="calendar_workouts_title">Activities</string>
+    <string name="calendar_no_workouts_day">No activities on this day.</string>
+    <string name="vo2_title">VO2max</string>
+    <string name="vo2_unit">ml/kg/min</string>
+    <string name="vo2_latest">Latest estimate · %1$s</string>
+    <string name="vo2_change">%1$s since %2$s</string>
+    <string name="vo2_note">Each point is a workout the watch estimated VO2max for. Workouts without an estimate are left out.</string>
+    <string name="vo2_single">One estimate so far. The trend appears with the next workout the watch estimates VO2max for.</string>
+    <plurals name="vo2_chart_description">
+        <item quantity="one">VO2max %1$d on %2$s, %5$d estimate</item>
+        <item quantity="other">VO2max from %1$d on %2$s to %3$d on %4$s, %5$d estimates</item>
+    </plurals>
+    <string name="health_heart_rate">Heart rate</string>
+    <string name="health_resting">Resting</string>
+    <string name="health_max_today">Max today</string>
+    <string name="health_max_day">Max that day</string>
+    <string name="health_week_avg">7-day average</string>
+    <string name="health_sleep">Sleep</string>
+    <string name="health_sleep_window">%1$s to %2$s</string>
+    <string name="health_sleep_none">No night synced yet</string>
+    <string name="health_sleep_hint">Wear your watch at night, then sync in the morning.</string>
+    <string name="health_sleep_night_to">Night to %1$s</string>
+    <!-- The Sleep screen: one night and the week of nights up to it -->
+    <string name="sleep_title">Sleep</string>
+    <string name="sleep_last_night">Last night</string>
+    <string name="sleep_night">Night</string>
+    <string name="sleep_night_to">Morning of %1$s</string>
+    <string name="sleep_previous">Night before</string>
+    <string name="sleep_next">Night after</string>
+    <string name="sleep_none_title">No night for this morning</string>
+    <string name="sleep_none_body">The watch records your sleep while you wear it at night. Sync in the morning, and the night shows here under the day it ended.</string>
+    <string name="sleep_asleep">Asleep</string>
+    <string name="sleep_awake_during">Awake during the night: %1$s</string>
+    <string name="sleep_score">Sleep score: %1$d</string>
+    <string name="sleep_average_heart_rate">Average heart rate asleep: %1$s</string>
+    <plurals name="sleep_wake_count">
+        <item quantity="one">Woke %1$d time</item>
+        <item quantity="other">Woke %1$d times</item>
+    </plurals>
+    <string name="sleep_other">Other</string>
+    <string name="sleep_stages_title">Stages</string>
+    <string name="sleep_week_title">7 nights</string>
+    <string name="sleep_week_average">Average %1$s</string>
+    <string name="sleep_week_none">No nights synced</string>
+    <string name="health_stress">Stress</string>
+    <string name="health_stress_today">Average today</string>
+    <string name="health_stress_day">Average that day</string>
+    <string name="health_stress_range">Low %1$d, high %2$d</string>
+    <string name="health_spo2">Blood oxygen</string>
+    <string name="health_spo2_latest">Latest reading</string>
+    <string name="health_spo2_range">Range %1$d to %2$d %%</string>
+    <string name="sleep_deep">Deep</string>
+    <string name="sleep_light">Light</string>
+    <string name="sleep_rem">REM</string>
+    <string name="sleep_awake">Awake</string>
+    <string name="stress_relaxed">Relaxed</string>
+    <string name="stress_normal">Normal</string>
+    <string name="stress_medium">Medium</string>
+    <string name="stress_high">High</string>
+
+    <!-- Activities -->
+    <string name="activities_title">Activities</string>
+    <string name="filter_all_sports">All sports</string>
+    <string name="filter_all_time">All time</string>
+    <string name="filter_today">Today</string>
+    <string name="filter_last_7_days">Last 7 days</string>
+    <string name="filter_last_30_days">Last 30 days</string>
+    <string name="filter_this_month">This month</string>
+    <string name="filter_this_year">This year</string>
+    <string name="filter_custom">Pick dates…</string>
+    <string name="filter_range">%1$s to %2$s</string>
+    <string name="filter_sheet_title">Show activities from</string>
+    <string name="filter_apply">Apply</string>
+    <string name="filter_cancel">Cancel</string>
+    <string name="filter_reset">Clear filters</string>
+    <string name="summary_activities">Activities</string>
+    <string name="summary_duration">Total time</string>
+    <string name="summary_distance">Distance</string>
+    <string name="summary_calories">Calories</string>
+    <string name="activities_empty_title">No activities yet</string>
+    <string name="activities_empty_body">Sessions recorded on your watch appear here after syncing. You can also import activities from GPX, TCX or FIT files.</string>
+    <string name="import_action">Import</string>
+    <string name="import_files">Choose files</string>
+    <string name="import_folder">Choose a folder</string>
+    <string name="import_working">Importing…</string>
+    <string name="import_progress">Importing file %1$d of %2$d…</string>
+    <string name="import_open">Open</string>
+    <string name="import_dismiss">Dismiss</string>
+    <string name="import_not_activity_file">This file is not a GPX, TCX or FIT file, nor a backup or raw-records export of this app.</string>
+    <string name="import_no_recording">This file holds no recorded activity, only a planned route or workout.</string>
+    <string name="import_unreadable">The file could not be read, or it is damaged.</string>
+    <string name="import_folder_empty">This folder holds no GPX, TCX or FIT files.</string>
+    <string name="imported_session_source">Imported from a %1$s file</string>
+    <string name="imported_session_source_creator">Imported from a %1$s file (%2$s)</string>
+    <string name="activities_none_match_title">Nothing in this selection</string>
+    <string name="activities_none_match_body">Try another sport or a wider date range.</string>
+
+    <!-- Session names: %1$s is a noun such as "run" -->
+
+    <!-- Sports -->
+    <string name="sport_outdoor_running">Outdoor run</string>
+    <string name="sport_treadmill">Treadmill</string>
+    <string name="sport_outdoor_walking">Outdoor walk</string>
+    <string name="sport_indoor_walking">Indoor walk</string>
+    <string name="sport_hiking">Hiking</string>
+    <string name="sport_pool_swimming">Pool swim</string>
+    <string name="sport_outdoor_cycling">Outdoor cycling</string>
+    <string name="sport_indoor_cycling">Indoor cycling</string>
+    <string name="sport_fitness">Fitness</string>
+    <string name="sport_rowing_machine">Rowing machine</string>
+    <string name="sport_strength_training">Strength training</string>
+    <string name="sport_yoga">Yoga</string>
+    <string name="sport_pilates">Pilates</string>
+    <string name="sport_dance">Dance</string>
+    <string name="sport_elliptical">Elliptical</string>
+    <string name="sport_cross_training">Cross training</string>
+    <string name="sport_hiit">HIIT</string>
+    <string name="sport_unknown">Workout</string>
+    <string name="sport_meditation">Meditation</string>
+
+    <!-- Metrics -->
+    <string name="metric_distance">Distance</string>
+    <string name="metric_duration">Duration</string>
+    <string name="metric_avg_pace">Avg pace</string>
+    <string name="metric_avg_speed">Avg speed</string>
+    <string name="metric_calories">Calories</string>
+    <string name="metric_avg_heart_rate">Avg heart rate</string>
+    <string name="metric_max_heart_rate">Max heart rate</string>
+    <string name="metric_steps">Steps</string>
+    <string name="metric_avg_cadence">Avg cadence</string>
+    <string name="metric_stride">Avg stride</string>
+    <string name="metric_fastest_km">Fastest km</string>
+    <string name="metric_max_speed">Max speed</string>
+    <string name="metric_vo2max">VO2max estimate</string>
+    <string name="metric_swim_lengths">Lengths</string>
+    <string name="metric_swim_pool">Pool length</string>
+    <string name="metric_swim_strokes">Strokes</string>
+    <string name="metric_swim_swolf">Avg SWOLF</string>
+    <string name="metric_swim_rest">Rest</string>
+    <string name="swim_laps_distance">Distance</string>
+    <string name="swim_laps_swolf">SWOLF</string>
+
+    <!-- Analysis -->
+    <string name="analysis_not_found">Activity not found</string>
+    <string name="analysis_details">More values</string>
+    <string name="analysis_charts">Inside your session</string>
+    <string name="analysis_charts_hint">Tap or drag along a curve to see the values and the spot on the map.</string>
+    <string name="analysis_charts_hint_indoor">Tap or drag along a curve to see the values at that moment.</string>
+    <string name="chart_heart_rate">Heart rate</string>
+    <string name="chart_pace">Pace</string>
+    <string name="chart_cadence">Cadence</string>
+    <string name="chart_speed">Speed</string>
+    <string name="chart_avg">Avg %1$s</string>
+    <string name="chart_max">Max %1$s</string>
+    <string name="chart_best">Best %1$s</string>
+    <string name="chart_clear">Clear selection</string>
+    <string name="splits_title">Splits</string>
+    <string name="splits_km">Km</string>
+    <string name="splits_pace">Pace</string>
+    <string name="splits_time">Time</string>
+    <string name="splits_hr">Avg HR</string>
+    <string name="splits_fastest">Fastest</string>
+    <string name="splits_hint">Tap a split to see it on the map.</string>
+    <string name="laps_title">Laps</string>
+    <string name="splits_lap">Lap</string>
+    <string name="laps_hint">Tap a lap to see it on the map.</string>
+    <string name="zones_title">Heart-rate zones</string>
+    <string name="zone_warm_up">Warm-up</string>
+    <string name="zone_fat_burn">Fat burn</string>
+    <string name="zone_aerobic">Aerobic</string>
+    <string name="zone_anaerobic">Anaerobic</string>
+    <string name="zone_maximum">Maximum</string>
+    <string name="effect_title">Training effect</string>
+    <string name="effect_none">No effect</string>
+    <string name="effect_minor">Minor effect</string>
+    <string name="effect_maintaining">Maintaining</string>
+    <string name="effect_improving">Improving</string>
+    <string name="effect_highly_improving">Highly improving</string>
+    <string name="effect_overreaching">Overreaching</string>
+    <string name="effect_none_body">Too light to change your fitness. Fine for recovery.</string>
+    <string name="effect_minor_body">A light session that supports recovery.</string>
+    <string name="effect_maintaining_body">Keeps your current aerobic fitness.</string>
+    <string name="effect_improving_body">Builds your aerobic fitness.</string>
+    <string name="effect_highly_improving_body">A strong stimulus. Plan some recovery.</string>
+    <string name="effect_overreaching_body">Very hard. Give your body time to recover.</string>
+    <string name="effect_scale">on a scale of 0 to 5</string>
+
+    <!-- Map -->
+    <string name="map_tiles_off_title">Map background is off</string>
+    <string name="map_tiles_off_body">Loads OpenStreetMap tiles. The tile server sees the map area, never your track.</string>
+    <string name="map_tiles_on">Show map</string>
+    <string name="map_expand">Full-screen map</string>
+    <string name="map_close">Close map</string>
+    <string name="map_attribution">© OpenStreetMap contributors</string>
+    <string name="map_description">Map of the session\'s route</string>
+
+    <!-- Export -->
+    <string name="export_title">Share or export</string>
+    <string name="export_body">Files are created on your phone and go only where you send them.</string>
+    <string name="export_fit">FIT</string>
+    <string name="export_fit_body">Everything: laps, heart rate, pace, cadence, zones, route. Opens in most training apps.</string>
+    <string name="export_tcx">TCX</string>
+    <string name="export_tcx_body">Laps and track points with heart rate and cadence. Widely readable.</string>
+    <string name="export_gpx">GPX with heart rate</string>
+    <string name="export_gpx_body">The route with heart rate and cadence for each point, for map tools.</string>
+    <string name="export_json">JSON archive</string>
+    <string name="export_json_body">Complete and lossless, including the watch\'s raw data when available.</string>
+    <string name="export_recommended">Recommended</string>
+    <string name="export_failed">Export failed: %1$s</string>
+    <string name="export_chooser">Share session</string>
+
+    <!-- Profile -->
+    <string name="profile_title">Profile</string>
+    <string name="profile_watch_title">Your watch</string>
+    <string name="profile_sample_title">Show sample data</string>
+    <string name="profile_sample_body">For exploring the app: invented sessions and daily values replace your watch\'s data on every screen. They are never stored and never mixed with synced data. Pairing a watch turns this off.</string>
+
+    <!-- Watch and sync -->
+    <string name="watch_unpaired_body">Pair your Fit100 M to bring your workouts, steps, sleep and routes onto this phone. Everything stays here.</string>
+    <string name="watch_pair">Pair watch</string>
+    <string name="watch_sync_now">Sync now</string>
+    <string name="watch_stop">Stop</string>
+    <string name="watch_forget">Forget watch</string>
+    <string name="watch_forget_confirm_title">Forget this watch?</string>
+    <string name="watch_forget_confirm_body">The app stops syncing with it. Everything already synced stays on this phone.</string>
+    <string name="watch_forget_confirm">Forget</string>
+    <string name="watch_cancel">Cancel</string>
+    <string name="watch_last_sync">Last synced %1$s</string>
+    <string name="watch_never_synced">Not synced yet</string>
+    <string name="watch_battery">Battery %1$d %%</string>
+    <string name="watch_firmware">Firmware %1$s</string>
+    <string name="watch_security_note">Good to know: this watch does not secure its Bluetooth data. While the watch is not connected to your phone, a device nearby (about 10 m) can read its stored data at any time. Its live heart rate can be read only while the watch is measuring it. This is due to the watch, not this app. To avoid it, keep the watch connected to your phone.</string>
+    <string name="watch_step_connecting">Connecting to your watch…</string>
+    <string name="watch_step_pairing">Confirm the pairing request if your phone asks…</string>
+    <string name="watch_step_preparing">Preparing…</string>
+    <string name="watch_step_syncing">Syncing %1$s (%2$d of %3$d)…</string>
+    <string name="watch_step_retrying">Trying %1$s again (%2$d of %3$d)…</string>
+    <string name="watch_step_reconnecting">The watch stopped answering. Reconnecting…</string>
+    <string name="watch_step_stopping">Stopping gently…</string>
+    <string name="watch_step_history">Earlier records: %1$s, %2$d so far…</string>
+    <string name="watch_outcome_complete">Up to date: %1$s</string>
+    <string name="watch_outcome_nothing_new">Up to date. Nothing new on the watch.</string>
+    <string name="watch_outcome_got">Got %1$s.</string>
+    <string name="watch_outcome_more_waiting">More is waiting on the watch: sync again.</string>
+    <string name="watch_outcome_interrupted">The last sync was cut off when the app was closed. What arrived is saved: sync again.</string>
+    <string name="watch_outcome_partial">Not everything synced. What arrived is saved. Try again in a little while.</string>
+    <string name="watch_type_synced">%1$s: synced</string>
+    <string name="watch_type_failed">%1$s: did not sync</string>
+    <string name="watch_type_not_reached">%1$s: not reached</string>
+    <string name="watch_type_empty">%1$s: nothing new on the watch</string>
+    <string name="watch_type_no_answer">%1$s: the watch did not answer</string>
+    <string name="watch_raw_share">Share raw records</string>
+    <string name="watch_raw_none">No raw watch records on this phone yet.</string>
+    <string name="watch_raw_share_title">Share the raw watch records</string>
+    <string name="watch_raw_subject">Fit100 Companion raw watch records</string>
+    <string name="watch_log_view">Sync log</string>
+    <string name="watch_log_title">Sync log</string>
+    <string name="watch_log_body">What the app and the watch said to each other during the last sync. It stays on your phone unless you share it.</string>
+    <string name="watch_log_missing">No sync log yet.</string>
+    <string name="watch_log_share">Share</string>
+    <string name="watch_log_close">Close</string>
+    <string name="watch_log_share_title">Share the sync log</string>
+    <string name="watch_log_subject">Fit100 Companion sync log</string>
+    <string name="watch_outcome_stopped">Sync stopped. Everything that arrived is saved.</string>
+    <string name="watch_outcome_not_connected">Watch not reachable. Is it connected to another device, or out of range? Please try again.</string>
+    <string name="watch_outcome_detail">Details: %1$s</string>
+    <string name="watch_notice_permission">Fit100 Companion needs the Nearby devices permission to talk to your watch. You can allow it in the system settings.</string>
+    <string name="watch_notice_bluetooth">Turn on Bluetooth to reach your watch.</string>
+    <string name="watch_notice_not_found">No Fit100 M found. Keep the watch close and awake, then try again.</string>
+    <string name="watch_notice_unsupported">This phone cannot pair Bluetooth watches with apps.</string>
+    <plurals name="watch_log_earlier">
+        <item quantity="one">… %1$d earlier line is in the shared file …</item>
+        <item quantity="other">… %1$d earlier lines are in the shared file …</item>
+    </plurals>
+    <plurals name="sample_banner_hides">
+        <item quantity="one">Invented sessions are shown instead of your %d workout.</item>
+        <item quantity="other">Invented sessions are shown instead of your %d workouts.</item>
+    </plurals>
+    <plurals name="import_added">
+        <item quantity="one">Activity imported.</item>
+        <item quantity="other">%d activities imported.</item>
+    </plurals>
+    <plurals name="import_added_and_already">
+        <item quantity="one">%1$d activity imported, %2$d already on your phone.</item>
+        <item quantity="other">%1$d activities imported, %2$d already on your phone.</item>
+    </plurals>
+    <plurals name="import_already">
+        <item quantity="one">This activity is already on your phone.</item>
+        <item quantity="other">These %d activities are already on your phone.</item>
+    </plurals>
+    <plurals name="import_skipped_not_activity">
+        <item quantity="one">%d file is not GPX, TCX or FIT.</item>
+        <item quantity="other">%d files are not GPX, TCX or FIT.</item>
+    </plurals>
+    <plurals name="import_skipped_no_recording">
+        <item quantity="one">%d file holds no recorded activity.</item>
+        <item quantity="other">%d files hold no recorded activity.</item>
+    </plurals>
+    <plurals name="import_skipped_unreadable">
+        <item quantity="one">%d file could not be read.</item>
+        <item quantity="other">%d files could not be read.</item>
+    </plurals>
+    <plurals name="watch_workouts">
+        <item quantity="one">%d workout</item>
+        <item quantity="other">%d workouts</item>
+    </plurals>
+    <!-- After a sync whose drained stored days lacked the days since the last sync: another app most likely collected them. -->
+    <plurals name="watch_outcome_missed_days">
+        <item quantity="one">The watch no longer had %d day since the last sync. Another app connected to it (such as Decathlon\'s) most likely collected it first, with any workouts.</item>
+        <item quantity="other">The watch no longer had %d days since the last sync. Another app connected to it (such as Decathlon\'s) most likely collected them first, with any workouts.</item>
+    </plurals>
+    <plurals name="watch_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="watch_nights">
+        <item quantity="one">%d night</item>
+        <item quantity="other">%d nights</item>
+    </plurals>
+    <!-- The notification of a running sync, and of how it ended while the user was away -->
+    <string name="sync_channel_name">Watch sync</string>
+    <string name="sync_channel_description">Shows a sync with your watch while it runs, so it carries on when you leave the app, and how it ended if you were away.</string>
+    <string name="sync_notification_title">Syncing with your watch…</string>
+    <string name="sync_notification_result_title">Watch sync</string>
+
+    <string name="sync_type_steps">steps</string>
+    <string name="sync_type_sleep">sleep</string>
+    <string name="sync_type_heart_rate">heart rate</string>
+    <string name="sync_type_spo2">blood oxygen</string>
+    <string name="sync_type_training">workouts</string>
+    <string name="sync_type_gps">routes</string>
+    <string name="sync_type_stress">stress</string>
+    <string name="watch_step_assist_preparing">Getting GPS assist data ready…</string>
+    <string name="watch_step_assist_sending">Sending GPS assist data to the watch (%1$d of %2$d)…</string>
+
+    <!-- GPS assist data -->
+    <string name="assist_title">GPS assist data</string>
+    <string name="assist_body">Predicted satellite orbits for the next three days, so the watch finds its position faster when a workout starts.</string>
+    <string name="assist_status_never">Not sent to your watch yet.</string>
+    <string name="assist_status_current">Current on your watch until %1$s.</string>
+    <string name="assist_status_expiring">Runs out on %1$s: due for an update.</string>
+    <string name="assist_status_expired">Ran out on %1$s.</string>
+    <string name="assist_last_updated">Last updated: %1$s</string>
+    <string name="assist_update_now">Update now</string>
+    <string name="assist_next_possible">At most one update a day: the next one is possible from %1$s.</string>
+    <string name="assist_share_log">Share log</string>
+    <string name="assist_log_subject">Fit100 Companion GPS assist update log</string>
+    <string name="assist_log_chooser">Share the GPS assist update log</string>
+    <string name="assist_attempt">The update on %1$s did not finish: %2$s.</string>
+    <string name="assist_attempt_stopped">it was stopped</string>
+    <string name="assist_attempt_download">the files could not be downloaded</string>
+    <string name="assist_attempt_not_connected">the watch could not be reached</string>
+    <string name="assist_attempt_unreachable">The update on %1$s could not start: watch not reachable. Is it connected to another device, or out of range? Please try again.</string>
+    <string name="assist_try_again">Try again</string>
+    <string name="assist_attempt_nothing_newer">the server had nothing newer</string>
+    <string name="assist_attempt_unfinished">the app was closed during it</string>
+    <string name="assist_attempt_gps_in_use">the watch\'s GPS was in use, maybe for a workout</string>
+    <string name="assist_attempt_watch">the watch ended it (%1$s)</string>
+    <string name="assist_manual_note">Updates run only when you tap the button above, never during or after a sync, so you are there for the few minutes the transfer takes. The watch tells you when its GPS data runs low.</string>
+    <string name="assist_source_note">Where this data comes from: satellite orbit predictions from Rx Networks\' StarCourse service, a commercial service, downloaded over the path that IDO (the maker of the watch\'s software) publishes in its own open-source SDK on GitHub. This app does not include, host or pass on that address; it is used only when set up here, by choice. This is not an official free source, and it may change or stop working at any time. Only these files are downloaded; nothing about you or your watch leaves the phone.</string>
+    <string name="assist_source_title">Data source</string>
+    <string name="assist_source_missing">GPS assist data needs a data source first: the web address the prediction files are downloaded from. The app comes without one. It can be read from IDO\'s own public SDK on GitHub with one tap, or entered by hand.</string>
+    <string name="assist_source_set">✓ Data source set</string>
+    <string name="assist_source_fetch">Read address from IDO\'s SDK</string>
+    <string name="assist_source_reading">Reading IDO\'s SDK file on GitHub…</string>
+    <string name="assist_source_manual">Enter address by hand</string>
+    <string name="assist_source_field">Download address</string>
+    <string name="assist_source_field_hint">https://…/ (ends with a slash)</string>
+    <string name="assist_source_save">Save address</string>
+    <string name="assist_source_saved_sdk">Address read from IDO\'s SDK and saved.</string>
+    <string name="assist_source_saved_manual">Address saved.</string>
+    <string name="assist_source_unreachable">GitHub could not be reached, so the address was not read. Check the internet connection and try again, or enter the address by hand.</string>
+    <string name="assist_source_http">GitHub answered with HTTP %1$d instead of IDO\'s SDK file, so the address was not read. Try again later, or enter the address by hand.</string>
+    <string name="assist_source_unexpected">IDO\'s SDK file was downloaded, but it no longer contains the expected download address (getIcoeEPOUrl). Nothing was changed. Enter the address by hand, or try again later.</string>
+    <string name="assist_source_invalid">That is not a usable download address: it must start with https:// (or http://) and end with a slash. Nothing was changed.</string>
+    <string name="assist_source_kept">The saved address stays in use.</string>
+    <string name="assist_confirm_title">Send GPS assist data to your watch?</string>
+    <string name="assist_confirm_body">The app downloads four small files (about 70 KB), connects to your watch and sends them in about 290 small pieces, each one only after the watch confirmed the one before. This takes about five minutes: keep the phone near the watch. You can stop it at any time. In the unlikely case that the watch hangs, put it on its charger: that restarts it, and nothing is lost.</string>
+    <string name="assist_confirm_run">Send now</string>
+    <string name="profile_daily_sync_title">Sync every day</string>
+    <string name="profile_daily_sync_body">Once a day, when your watch is in reach, the app runs the same gentle sync as Sync now in the background, so nothing ages out of the watch\'s few days of memory. If no sync worked for two days, a notification reminds you. Off until you turn it on.</string>
+    <string name="reminder_channel_name">Sync reminder</string>
+    <string name="reminder_channel_description">Says when the watch has not synced for two days</string>
+    <string name="reminder_title">Your watch has not synced for two days</string>
+    <string name="reminder_body">The watch keeps only a few days. Bring it near your phone and tap Sync now, so nothing is lost.</string>
+    <string name="sync_type_swim">pool swims</string>
+    <string name="profile_tiles_title">Map background</string>
+    <string name="profile_tiles_body">Loads map tiles from OpenStreetMap when a route is shown. The tile server sees which area is displayed, never your track or any other data. Off by default.</string>
+    <string name="profile_goals_title">Daily goals</string>
+    <string name="profile_goals_body">Targets for the rings and bars on Home and for the calendar. They stay on this phone and are never sent to your watch.</string>
+    <string name="profile_privacy_title">Your data stays on your phone</string>
+    <string name="profile_privacy_body">No account, no cloud, nothing sent to Decathlon or anyone else. Exports go only where you send them.</string>
+    <string name="profile_about_title">About</string>
+    <string name="profile_about_body">An independent, open project. Not affiliated with Decathlon. Map data © OpenStreetMap contributors.</string>
+    <string name="profile_version">Version %1$s (%2$s)</string>
+</resources>

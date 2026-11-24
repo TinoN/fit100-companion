@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Renaming and deleting activities, and the shared loading and empty states. -->
+<resources>
+    <string name="session_more">More options</string>
+    <string name="session_actions">Rename or delete</string>
+    <string name="session_rename">Rename</string>
+    <string name="session_delete">Delete</string>
+
+    <string name="rename_title">Rename activity</string>
+    <string name="rename_label">Name</string>
+    <string name="rename_default_hint">Leave empty to use “%1$s”.</string>
+    <string name="rename_save">Save</string>
+
+    <string name="delete_title">Delete this activity?</string>
+    <string name="delete_body_watch">“%1$s” is removed from this phone with the watch data behind it. The watch hands each workout over only once, so it cannot be synced again.</string>
+    <string name="delete_body_imported">“%1$s” is removed from this phone. You can import its file again to bring it back.</string>
+    <string name="delete_confirm">Delete</string>
+    <string name="session_edit_failed">Could not change the activity: %1$s</string>
+
+    <string name="dialog_cancel">Cancel</string>
+    <string name="loading">Loading</string>
+
+    <string name="analysis_not_found_body">It is no longer on this phone, perhaps because it was deleted.</string>
+    <string name="analysis_not_found_back">Back</string>
+    <string name="home_empty_action">Open Profile</string>
+</resources>

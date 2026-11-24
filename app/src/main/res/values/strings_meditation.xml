@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The meditation timer, its sits and its notification. -->
+<resources>
+    <string name="tab_meditate">Meditate</string>
+    <string name="meditation_title">Meditation</string>
+
+    <!-- What the sits add up to -->
+    <string name="meditation_stats_week">This week</string>
+    <string name="meditation_stats_total">Total</string>
+    <string name="meditation_stats_streak">Streak</string>
+    <plurals name="meditation_sits">
+        <item quantity="one">%d sit</item>
+        <item quantity="other">%d sits</item>
+    </plurals>
+    <plurals name="meditation_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="meditation_streak_today">Including today</string>
+    <string name="meditation_streak_not_yet">Sit today to go on</string>
+    <string name="meditation_streak_none">Starts with your next sit</string>
+
+    <!-- Setting up a sit -->
+    <string name="meditation_main_title">Vipassana</string>
+    <string name="meditation_main_body">The main sit, from the start gong to the next gong.</string>
+    <string name="meditation_minutes">%d min</string>
+    <string name="meditation_seconds">%d s</string>
+    <string name="meditation_shorter">Shorter %1$s</string>
+    <string name="meditation_longer">Longer %1$s</string>
+    <string name="meditation_metta_title">Metta afterwards</string>
+    <string name="meditation_metta_body">Loving-kindness after the main sit. A gong ends Vipassana and begins Metta.</string>
+    <string name="meditation_metta_length">Metta</string>
+    <string name="meditation_settle_title">Settle in</string>
+    <string name="meditation_settle_body">A quiet moment after Start, before the start gong.</string>
+    <string name="meditation_gongs_plain">Gongs at the start and the end · %1$s in all</string>
+    <string name="meditation_gongs_metta">Gongs at the start, before Metta and at the end · %1$s in all</string>
+    <string name="meditation_heart_rate_title">Record heart rate</string>
+    <string name="meditation_heart_rate_body">From your watch, worn with its heart rate broadcast (Herzfrequenzübertragung) on, to see how your pulse settles. Without it the timer runs as usual.</string>
+    <string name="meditation_heart_rate_no_watch">Pair your watch in Profile to record your heart rate during a sit.</string>
+    <string name="meditation_quiet_title">Do Not Disturb during the sit</string>
+    <string name="meditation_quiet_body">Calls and notifications stay quiet until the last gong has rung out; then everything is as it was.</string>
+    <string name="meditation_quiet_needs_access">Needs Do Not Disturb access for this app, in your phone\'s settings.</string>
+    <string name="meditation_quiet_allow">Allow access</string>
+    <string name="meditation_volume_hint">The gong sounds at your phone\'s alarm volume, also when the phone is silent. The volume keys set it here.</string>
+    <string name="meditation_start">Start</string>
+    <string name="meditation_recent">Recent sits</string>
+    <string name="meditation_see_calendar">Calendar</string>
+
+    <!-- A running sit -->
+    <string name="meditation_phase_settling">Settling in</string>
+    <string name="meditation_phase_main">Vipassana</string>
+    <string name="meditation_phase_metta">Metta</string>
+    <string name="meditation_running_settling">The start gong sounds in</string>
+    <string name="meditation_running_main">Vipassana · %1$s</string>
+    <string name="meditation_running_metta">Metta · %1$s</string>
+    <string name="meditation_running_then_metta">Then Metta, %1$s</string>
+    <string name="meditation_running_then_end">Then the end gong</string>
+    <string name="meditation_running_left">%1$s left in all</string>
+    <string name="meditation_running_bpm">%1$d bpm</string>
+    <string name="meditation_running_hr_connecting">Connecting to your watch…</string>
+    <string name="meditation_running_hr_waiting">Waiting for your heart rate…</string>
+    <string name="meditation_running_hr_no_signal">No heart rate: turn on Herzfrequenzübertragung on the watch.</string>
+    <string name="meditation_running_hr_no_contact">The watch measures nothing; is it worn?</string>
+    <string name="meditation_running_hr_sync">Heart rate waits while the watch syncs.</string>
+    <string name="meditation_running_hr_failed">No heart rate from the watch; the sit goes on without it.</string>
+    <string name="meditation_running_quiet">Do Not Disturb is on</string>
+    <string name="meditation_end">End sit</string>
+    <string name="meditation_end_confirm_title">End the sit now?</string>
+    <string name="meditation_end_confirm_body">It is kept as ended early, with the time you have sat so far.</string>
+    <string name="meditation_end_confirm_body_short">You have sat less than a minute. Keep it as an ended sit, or discard it.</string>
+    <string name="meditation_end_confirm_settling">Nothing has begun yet; no gong will sound.</string>
+    <string name="meditation_end_confirm">End</string>
+    <string name="meditation_end_keep">End and keep</string>
+    <string name="meditation_end_discard">Discard</string>
+    <string name="meditation_running_gong_muted">The alarm volume is off, so the gong will not be heard. Turn it up with the volume keys.</string>
+    <string name="meditation_keep_sitting">Keep sitting</string>
+    <string name="meditation_countdown">%1$s left</string>
+
+    <!-- After a sit -->
+    <string name="meditation_finished_complete">Sit complete</string>
+    <string name="meditation_finished_early">Sit ended early</string>
+    <string name="meditation_finished_saved_body">It is in your calendar and your activities.</string>
+    <string name="meditation_finished_not_saved">The sit could not be saved</string>
+    <string name="meditation_finished_not_saved_body">The phone could not store it. This is what it came to.</string>
+    <string name="meditation_done">Done</string>
+    <string name="meditation_in_all">In all</string>
+
+    <!-- One saved sit -->
+    <string name="meditation_detail_completed">Ran to the end gong</string>
+    <string name="meditation_detail_ended_early">Ended early, before the end gong</string>
+    <string name="meditation_detail_planned">Planned %1$s</string>
+    <string name="meditation_detail_no_metta">Without Metta</string>
+    <string name="meditation_detail_heart_rate">Heart rate</string>
+    <string name="meditation_detail_hr_chart">Heart rate during the sit, from %1$d to %2$d bpm</string>
+
+    <!-- The notification of a running sit -->
+    <string name="meditation_channel_name">Meditation timer</string>
+    <string name="meditation_channel_description">Shows a running sit with the time to its next gong, so it keeps going with the screen off.</string>
+    <string name="meditation_notification_settling">The start gong sounds in a moment.</string>
+    <string name="meditation_notification_metta_next">Metta begins with the next gong, at %1$s.</string>
+    <string name="meditation_notification_end_at">The end gong sounds at %1$s.</string>
+    <string name="meditation_notification_ended">The sit has ended.</string>
+
+    <!-- Lists and the calendar -->
+    <string name="metric_vipassana">Vipassana</string>
+    <string name="metric_metta">Metta</string>
+    <plurals name="calendar_meditations">
+        <item quantity="one">%d meditation</item>
+        <item quantity="other">%d meditations</item>
+    </plurals>
+    <string name="delete_body_meditation">“%1$s” is removed from this phone. A full backup that holds it brings it back.</string>
+</resources>

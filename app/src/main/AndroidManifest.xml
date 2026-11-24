@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+        Local-first by design: training data never leaves the phone unless the user exports
+        it, and backups and device transfers are disabled. The user's own copies are the
+        automatic backup into a folder they choose, and "Back up now". Uninstalling offers to keep
+        the app's data (hasFragileUserData), so a reinstall finds the archive again.
+
+        Two network uses, both started by the user. The optional map background: when the user
+        turns it on, the map loads OpenStreetMap tiles. The tile server then sees which map area
+        is shown, never the track itself. And GPS assist data: when the user updates it, and
+        afterwards when an automatic update is due (the user can turn that off), the app
+        downloads four public prediction files anonymously over HTTPS; nothing about the user
+        or the watch is sent. Without either, the app makes no network requests.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!--
+        Bluetooth, to read the watch. The watch is found with the system's companion device
+        picker, so the app needs neither the scan permission nor the phone's location.
+        Android 12 and newer: BLUETOOTH_CONNECT, asked for when the user pairs a watch.
+        Older versions: the install-time Bluetooth permissions.
+    -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+
+    <!--
+        A sync carries on when the user leaves the app: it runs under a foreground service of
+        the connected-device type, with a notification showing its step and a Stop action, and
+        keeps the processor awake while it runs, so its pauses and timeouts keep their length.
+        Android 13 and newer show that notification once the user allows notifications, which
+        the app asks for when the user first syncs; a sync runs either way.
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-feature android:name="android.software.companion_device_setup" android:required="false" />
+
+    <!--
+        A meditation sit keeps time with the screen off: it runs under a foreground service of the
+        media playback type, for the gongs it sounds (and of the connected-device type too while it
+        records the watch's heart rate), with a quiet notification and the processor kept awake.
+        Do Not Disturb during a sit needs the user to grant the app access to it in the phone's
+        settings; without it the sit runs as usual.
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
+    <!-- The map library asks for these, but the app never uses the phone's location or Wi-Fi details. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" tools:node="remove" />
+
+    <application
+        android:name=".Fit100App"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
+        android:hasFragileUserData="true"
+        tools:targetApi="29"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Fit100Companion">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Follows a running watch sync while the user is away from the app; never exported. -->
+        <service
+            android:name=".sync.WatchSyncService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
+        <!-- Keeps a meditation sit going, on time, while the user is away from the app; never exported. -->
+        <service
+            android:name=".meditation.MeditationService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback|connectedDevice" />
+
+        <!-- Hands exported session files to the app the user picks in the share sheet. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.exports"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/export_paths" />
+        </provider>
+    </application>
+
+</manifest>

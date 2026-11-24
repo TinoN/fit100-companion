@@ -1,0 +1,17 @@
+Fit100 Companion
+Required Notice: Copyright TinoN (https://github.com/TinoN)
+
+Fit100 Companion is an independent interoperability project for the Decathlon Fit100 M watch.
+It is not affiliated with, endorsed by, sponsored by, or connected to Decathlon or to the watch's
+device and firmware makers.
+
+"Decathlon" and "Fit100" are trademarks of Decathlon. They are used in this project only
+descriptively, to say which watch the app works with. No logo, branding, image or design element
+of Decathlon or of its official app is used.
+
+The app's code, text and images are written for this project. No code of the official app, of the
+watch maker's SDK or of Gadgetbridge is included. The protocol test fixtures are synthetic: they
+hold invented values in the watch's record layouts, not data recorded from anyone's watch.
+
+Map tiles, when the map background is turned on, come from OpenStreetMap
+(© OpenStreetMap contributors, https://www.openstreetmap.org/copyright).

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Live heart rate: the watch's standard heart rate broadcast, read on the phone, and recordings of it -->
+    <string name="live_hr_title">Live heart rate</string>
+    <string name="live_hr_profile_body">See your heart rate as the watch measures it, and record it during a workout. Needs the watch\'s heart rate broadcast.</string>
+    <string name="live_hr_unit">bpm</string>
+    <!-- Stands in for the watch's name when it has none -->
+    <string name="live_hr_your_watch">your watch</string>
+    <plurals name="live_hr_bpm_description">
+        <item quantity="one">%1$d beat per minute</item>
+        <item quantity="other">%1$d beats per minute</item>
+    </plurals>
+    <string name="live_hr_no_value_description">No heart rate right now</string>
+
+    <!-- %1$s is the watch's name, such as "FIT100 M" -->
+    <string name="live_hr_status_connecting">Connecting to %1$s…</string>
+    <string name="live_hr_status_waiting_for_sync">Waiting for the sync to finish…</string>
+    <string name="live_hr_status_listening">Connected, waiting for the heart rate…</string>
+    <string name="live_hr_status_live">Live from %1$s</string>
+    <string name="live_hr_status_no_signal">No heart rate from %1$s</string>
+    <string name="live_hr_status_no_contact">The watch measures nothing</string>
+    <string name="live_hr_status_reconnecting">Connection lost, trying again…</string>
+    <string name="live_hr_status_not_reached">Watch not reached</string>
+    <string name="live_hr_status_no_heart_rate">The watch offers no heart rate</string>
+    <string name="live_hr_status_no_permission">Bluetooth access needed</string>
+    <string name="live_hr_status_bluetooth_off">Bluetooth is off</string>
+    <string name="live_hr_status_no_watch">No watch paired</string>
+
+    <!-- "Herzfrequenzübertragung" is the name of the setting on the watch (German firmware) -->
+    <string name="live_hr_hint_broadcast">Turn on \"Herzfrequenzübertragung\" (heart rate broadcast) on the watch. It sends its heart rate only while that is on.</string>
+    <string name="live_hr_hint_no_contact">Wear the watch snugly on your wrist so it can measure.</string>
+    <string name="live_hr_hint_waiting_for_sync">The watch is syncing. The live heart rate starts as soon as the sync is done.</string>
+    <string name="live_hr_hint_not_reached">Make sure the watch is awake and close to the phone.</string>
+    <string name="live_hr_hint_lost">The connection to the watch broke off. Make sure it is close to the phone.</string>
+    <string name="live_hr_hint_no_permission">Allow the app to use nearby devices so it can read the watch.</string>
+    <string name="live_hr_hint_bluetooth_off">Turn on Bluetooth so the app can read the watch.</string>
+    <string name="live_hr_hint_no_watch">Pair your watch in Profile first.</string>
+    <string name="live_hr_retry">Try again</string>
+    <string name="live_hr_allow">Allow</string>
+    <string name="live_hr_turn_on_bluetooth">Turn on Bluetooth</string>
+
+    <string name="live_hr_trend_start">2 min ago</string>
+    <string name="live_hr_trend_end">Now</string>
+    <string name="live_hr_trend_description">Heart rate of the last two minutes, from %1$d to %2$d bpm</string>
+    <string name="live_hr_trend_empty">The last two minutes appear here as the readings come in.</string>
+
+    <string name="live_hr_record_title">Record a session</string>
+    <string name="live_hr_record_body">Keeps every reading with its time on this phone until you stop. Leaving this screen or the app stops and saves the recording.</string>
+    <string name="live_hr_record_start">Start recording</string>
+    <string name="live_hr_record_stop">Stop and save</string>
+    <string name="live_hr_recording">Recording</string>
+    <string name="live_hr_recording_waiting">Waiting for the first reading…</string>
+    <string name="live_hr_saved_title">Recording saved</string>
+    <string name="live_hr_not_saved_title">The recording could not be saved</string>
+    <string name="live_hr_empty_title">Nothing was recorded</string>
+    <string name="live_hr_empty_body">No reading arrived while recording.</string>
+    <string name="live_hr_duration">Duration</string>
+    <string name="live_hr_average">Average</string>
+    <string name="live_hr_lowest">Lowest</string>
+    <string name="live_hr_highest">Highest</string>
+
+    <string name="live_hr_recordings_title">Recordings</string>
+    <string name="live_hr_recordings_empty">Your recordings will appear here.</string>
+    <!-- %1$s is a duration such as "25:30", %2$d and %3$d the lowest and highest heart rate -->
+    <string name="live_hr_recording_row">%1$s · %2$d to %3$d bpm</string>
+    <string name="live_hr_privacy">Read from the watch\'s standard heart rate broadcast over Bluetooth. The readings stay on this phone.</string>
+
+    <!-- A saved recording -->
+    <string name="live_hr_recording_title">Heart rate recording</string>
+    <string name="live_hr_recording_missing">Recording not found</string>
+    <!-- %1$s and %2$s are times of day -->
+    <string name="live_hr_recording_span">%1$s to %2$s</string>
+    <!-- %1$s is the number of readings, formatted for the phone's language -->
+    <plurals name="live_hr_recording_readings">
+        <item quantity="one">%1$s reading</item>
+        <item quantity="other">%1$s readings</item>
+    </plurals>
+    <string name="live_hr_recording_chart_description">Heart rate over the recording, from %1$d to %2$d bpm</string>
+    <string name="live_hr_delete">Delete recording</string>
+    <string name="live_hr_delete_confirm_title">Delete this recording?</string>
+    <string name="live_hr_delete_confirm_body">Its readings are removed from this phone.</string>
+    <string name="live_hr_delete_confirm">Delete</string>
+</resources>

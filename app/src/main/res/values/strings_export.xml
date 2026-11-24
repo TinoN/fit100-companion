@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Exporting all data at once, and the full backup. -->
+<resources>
+    <string name="export_all_title">Export all data</string>
+    <string name="export_all_body">For other apps, in one ZIP: a FIT file for each training, your meditation sits as a table, and a README that says what is inside.</string>
+    <string name="export_days">Days</string>
+    <string name="export_days_value">%1$s to %2$s</string>
+    <string name="export_days_change">Change</string>
+    <string name="export_days_all">All days</string>
+    <string name="export_days_title">Days to export</string>
+    <string name="export_include_daily">Include daily data</string>
+    <string name="export_include_daily_body">Steps, heart rate, blood oxygen, sleep and stress for each day, as CSV tables.</string>
+    <plurals name="export_count_trainings">
+        <item quantity="one">%d training</item>
+        <item quantity="other">%d trainings</item>
+    </plurals>
+    <plurals name="export_count_meditations">
+        <item quantity="one">%d meditation</item>
+        <item quantity="other">%d meditations</item>
+    </plurals>
+    <plurals name="export_count_days">
+        <item quantity="one">+ %d day</item>
+        <item quantity="other">+ %d days</item>
+    </plurals>
+    <plurals name="export_count_files">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+    <string name="export_save">Save ZIP</string>
+    <string name="export_share">Share</string>
+    <string name="export_nothing">Nothing on this phone in these days.</string>
+    <string name="export_empty">Nothing on this phone to export yet.</string>
+    <string name="export_working">Exporting, %1$d of %2$d…</string>
+    <string name="export_saved">Saved %1$s.</string>
+    <string name="export_failed_body">Could not export: %1$s</string>
+    <string name="export_chooser_zip">Share export</string>
+    <string name="export_loading">Counting what is on this phone…</string>
+
+    <string name="backup_title">Full backup</string>
+    <string name="backup_badge">Re-importable</string>
+    <string name="backup_body">Everything this app keeps, without loss: each training with the watch\'s raw data, daily data, heart-rate recordings and meditation sits. Restore it here or with Import in Activities, on this phone or a new one; what is already on the phone stays as it is. Restore also reads a raw-records export from the watch card back in.</string>
+    <plurals name="backup_count_days">
+        <item quantity="one">%d day of daily data</item>
+        <item quantity="other">%d days of daily data</item>
+    </plurals>
+    <plurals name="backup_count_recordings">
+        <item quantity="one">%d heart-rate recording</item>
+        <item quantity="other">%d heart-rate recordings</item>
+    </plurals>
+    <string name="backup_save">Save backup</string>
+    <string name="backup_restore">Restore</string>
+    <string name="backup_restoring">Restoring…</string>
+    <string name="backup_restored_nothing_new">Everything in this backup is already on your phone.</string>
+    <plurals name="backup_restored_meditations">
+        <item quantity="one">%d meditation sit added.</item>
+        <item quantity="other">%d meditation sits added.</item>
+    </plurals>
+    <plurals name="backup_restored_days">
+        <item quantity="one">Daily data for %d day added.</item>
+        <item quantity="other">Daily data for %d days added.</item>
+    </plurals>
+    <string name="auto_backup_title">Automatic backup</string>
+    <string name="auto_backup_none">Choose a folder once, and after every sync that brings something new the app keeps this full backup there: one file a day, the last 7 days and one for each month before. The folder can be on the phone, on a memory card, or one your own cloud-drive app keeps; the app itself sends nothing anywhere.</string>
+    <string name="auto_backup_folder">After every sync that brings something new, into “%1$s”: the last 7 days and one for each month before.</string>
+    <string name="auto_backup_never">No backup in this folder yet.</string>
+    <string name="auto_backup_last">Last backup: %1$s</string>
+    <string name="auto_backup_failed">The last backup did not work: %1$s. Choose the folder again, or try Back up now.</string>
+    <string name="auto_backup_now">Back up now</string>
+    <string name="auto_backup_choose">Choose folder</string>
+    <string name="auto_backup_change">Change folder</string>
+    <plurals name="backup_restored_nights">
+        <item quantity="one">Sleep for %d night added.</item>
+        <item quantity="other">Sleep for %d nights added.</item>
+    </plurals>
+    <plurals name="backup_restored_routes">
+        <item quantity="one">Route added to %d activity.</item>
+        <item quantity="other">Routes added to %d activities.</item>
+    </plurals>
+    <plurals name="backup_restored_recordings">
+        <item quantity="one">%d heart-rate recording added.</item>
+        <item quantity="other">%d heart-rate recordings added.</item>
+    </plurals>
+    <string name="backup_chooser">Share backup</string>
+</resources>

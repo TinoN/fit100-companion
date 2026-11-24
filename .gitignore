@@ -1,0 +1,23 @@
+# Gradle and build output
+.gradle/
+build/
+.kotlin/
+
+# Local machine configuration
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Agent tooling
+.claude/
+
+# Release signing: keystores and their passwords live outside the repository
+*.jks
+*.keystore
+*.p12
+signing.properties
+keystore.properties
