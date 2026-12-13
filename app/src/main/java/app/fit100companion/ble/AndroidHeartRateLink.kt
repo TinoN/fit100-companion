@@ -16,7 +16,6 @@ import app.fit100companion.heartrate.HeartRateLink
 import app.fit100companion.heartrate.HeartRateLinkEvent
 import app.fit100companion.heartrate.HeartRateLinkException
 import app.fit100companion.heartrate.HeartRateProblem
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
@@ -77,7 +76,7 @@ private class HeartRateConnection(private val context: Context, private val devi
     @Volatile private var measurement: BluetoothGattCharacteristic? = null
 
     /** The GATT step being waited for; Android runs one at a time per connection. */
-    @Volatile private var step: CompletableDeferred<Unit>? = null
+    private val step = PendingGattOperation()
 
     @Volatile private var connected = false
 
@@ -87,27 +86,27 @@ private class HeartRateConnection(private val context: Context, private val devi
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
             if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
                 connected = true
-                step?.complete(Unit)
+                step.complete(GattOperation.CONNECT)
             } else {
                 connected = false
-                step?.completeExceptionally(HeartRateLinkException(HeartRateProblem.NOT_REACHED, "connection ended (status $status)"))
+                step.failAny(HeartRateLinkException(HeartRateProblem.NOT_REACHED, "connection ended (status $status)"))
                 incoming.close(HeartRateLinkException(HeartRateProblem.LOST, "connection ended (status $status)"))
             }
         }
 
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
             if (status == BluetoothGatt.GATT_SUCCESS) {
-                step?.complete(Unit)
+                step.complete(GattOperation.DISCOVER)
             } else {
-                step?.completeExceptionally(HeartRateLinkException(HeartRateProblem.NOT_REACHED, "service discovery failed (status $status)"))
+                step.fail(GattOperation.DISCOVER, HeartRateLinkException(HeartRateProblem.NOT_REACHED, "service discovery failed (status $status)"))
             }
         }
 
         override fun onDescriptorWrite(g: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
             if (status == BluetoothGatt.GATT_SUCCESS) {
-                step?.complete(Unit)
+                step.complete(GattOperation.DESCRIPTOR_WRITE)
             } else {
-                step?.completeExceptionally(HeartRateLinkException(HeartRateProblem.NO_HEART_RATE, "notifications refused (status $status)"))
+                step.fail(GattOperation.DESCRIPTOR_WRITE, HeartRateLinkException(HeartRateProblem.NO_HEART_RATE, "notifications refused (status $status)"))
             }
         }
 
@@ -126,7 +125,7 @@ private class HeartRateConnection(private val context: Context, private val devi
 
     /** Connects, finds the Heart Rate Measurement and switches its notifications on. */
     suspend fun open() {
-        await {
+        step.await(GattOperation.CONNECT) {
             // The newest Android deprecates this overload for one taking connection settings;
             // it remains the only one available down to the app's minimum Android version.
             @Suppress("DEPRECATION")
@@ -134,14 +133,14 @@ private class HeartRateConnection(private val context: Context, private val devi
                 ?: throw HeartRateLinkException(HeartRateProblem.NOT_REACHED, "could not open a GATT connection")
         }
         val g = requireConnected()
-        await { if (!g.discoverServices()) throw HeartRateLinkException(HeartRateProblem.NOT_REACHED, "service discovery not started") }
+        step.await(GattOperation.DISCOVER) { if (!g.discoverServices()) throw HeartRateLinkException(HeartRateProblem.NOT_REACHED, "service discovery not started") }
         val characteristic = requireConnected().getService(SERVICE)?.getCharacteristic(MEASUREMENT)
             ?: throw HeartRateLinkException(HeartRateProblem.NO_HEART_RATE, "no heart rate service")
         if (!g.setCharacteristicNotification(characteristic, true)) {
             throw HeartRateLinkException(HeartRateProblem.NO_HEART_RATE, "notifications not enabled")
         }
         measurement = characteristic
-        await { writeClientConfig(g, characteristic, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) }
+        step.await(GattOperation.DESCRIPTOR_WRITE) { writeClientConfig(g, characteristic, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) }
         subscribed = true
     }
 
@@ -152,7 +151,7 @@ private class HeartRateConnection(private val context: Context, private val devi
         if (subscribed && connected && characteristic != null) {
             runCatching {
                 withTimeoutOrNull(UNSUBSCRIBE_TIMEOUT) {
-                    await { writeClientConfig(g, characteristic, BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE) }
+                    step.await(GattOperation.DESCRIPTOR_WRITE) { writeClientConfig(g, characteristic, BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE) }
                 }
             }
             runCatching { g.setCharacteristicNotification(characteristic, false) }
@@ -175,18 +174,6 @@ private class HeartRateConnection(private val context: Context, private val devi
             g.writeDescriptor(descriptor)
         }
         if (!started) throw HeartRateLinkException(HeartRateProblem.NOT_REACHED, "client configuration write not started")
-    }
-
-    /** Starts one GATT step and waits for its callback. */
-    private suspend fun await(start: () -> Unit) {
-        val deferred = CompletableDeferred<Unit>()
-        step = deferred
-        try {
-            start()
-            deferred.await()
-        } finally {
-            step = null
-        }
     }
 
     private fun requireConnected(): BluetoothGatt {

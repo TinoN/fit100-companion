@@ -17,7 +17,6 @@ import androidx.core.content.ContextCompat
 import app.fit100companion.protocol.link.GattNotification
 import app.fit100companion.protocol.link.GattTransport
 import app.fit100companion.protocol.link.Fit100Gatt
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -48,35 +47,35 @@ class AndroidGattTransport(private val context: Context, private val device: Blu
 
     @Volatile private var gatt: BluetoothGatt? = null
 
-    @Volatile private var pending: CompletableDeferred<Any?>? = null
+    private val pending = PendingGattOperation()
 
     @Volatile private var closed = false
 
     private val callback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
             if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
-                complete(Unit)
+                pending.complete(GattOperation.CONNECT)
             } else {
                 dropped("connection ended (status $status)")
             }
         }
 
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
-            if (status != BluetoothGatt.GATT_SUCCESS) return fail("service discovery failed (status $status)")
-            complete(g.services.flatMap { s -> s.characteristics.map { it.uuid.toString().lowercase() } }.toSet())
+            if (status != BluetoothGatt.GATT_SUCCESS) return fail(GattOperation.DISCOVER, "service discovery failed (status $status)")
+            pending.complete(GattOperation.DISCOVER, g.services.flatMap { s -> s.characteristics.map { it.uuid.toString().lowercase() } }.toSet())
         }
 
         override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
             // A refused MTU request keeps the link usable at its current MTU.
-            complete(if (status == BluetoothGatt.GATT_SUCCESS) mtu else Fit100Gatt.DEFAULT_MTU)
+            pending.complete(GattOperation.MTU, if (status == BluetoothGatt.GATT_SUCCESS) mtu else Fit100Gatt.DEFAULT_MTU)
         }
 
         override fun onDescriptorWrite(g: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
-            if (status == BluetoothGatt.GATT_SUCCESS) complete(Unit) else fail("enabling notifications failed (status $status)")
+            if (status == BluetoothGatt.GATT_SUCCESS) pending.complete(GattOperation.DESCRIPTOR_WRITE) else fail(GattOperation.DESCRIPTOR_WRITE, "enabling notifications failed (status $status)")
         }
 
         override fun onCharacteristicWrite(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
-            if (status == BluetoothGatt.GATT_SUCCESS) complete(Unit) else fail("write failed (status $status)")
+            if (status == BluetoothGatt.GATT_SUCCESS) pending.complete(GattOperation.WRITE) else fail(GattOperation.WRITE, "write failed (status $status)")
         }
 
         override fun onCharacteristicChanged(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic, value: ByteArray) {
@@ -93,7 +92,7 @@ class AndroidGattTransport(private val context: Context, private val device: Blu
     }
 
     override suspend fun connect() {
-        run {
+        run(GattOperation.CONNECT) {
             // The newest Android deprecates this overload for one taking connection settings;
             // it remains the only one available down to the app's minimum Android version.
             @Suppress("DEPRECATION")
@@ -104,13 +103,13 @@ class AndroidGattTransport(private val context: Context, private val device: Blu
 
     @Suppress("UNCHECKED_CAST")
     override suspend fun discoverCharacteristics(): Set<String> =
-        run { if (!requireGatt().discoverServices()) throw GattException("service discovery not started") } as Set<String>
+        run(GattOperation.DISCOVER) { if (!requireGatt().discoverServices()) throw GattException("service discovery not started") } as Set<String>
 
     override suspend fun requestMtu(mtu: Int): Int =
-        run { if (!requireGatt().requestMtu(mtu)) throw GattException("MTU request not started") } as Int
+        run(GattOperation.MTU) { if (!requireGatt().requestMtu(mtu)) throw GattException("MTU request not started") } as Int
 
     override suspend fun enableNotifications(characteristic: String) {
-        run {
+        run(GattOperation.DESCRIPTOR_WRITE) {
             val g = requireGatt()
             val ch = characteristic(g, characteristic)
             if (!g.setCharacteristicNotification(ch, true)) throw GattException("notifications not enabled for $characteristic")
@@ -169,7 +168,7 @@ class AndroidGattTransport(private val context: Context, private val device: Blu
     }
 
     override suspend fun write(characteristic: String, value: ByteArray) {
-        run {
+        run(GattOperation.WRITE) {
             val g = requireGatt()
             val ch = characteristic(g, characteristic)
             // Requests go without response, as on every captured sync.
@@ -200,28 +199,17 @@ class AndroidGattTransport(private val context: Context, private val device: Blu
     }
 
     /** Starts one operation and waits for its callback; only one runs at a time. */
-    private suspend fun run(start: () -> Unit): Any? = operation.withLock {
+    private suspend fun run(kind: GattOperation, start: () -> Unit): Any? = operation.withLock {
         if (closed) throw GattException("connection is closed")
-        val deferred = CompletableDeferred<Any?>()
-        pending = deferred
-        try {
-            start()
-            deferred.await()
-        } finally {
-            pending = null
-        }
+        pending.await(kind, start)
     }
 
-    private fun complete(value: Any?) {
-        pending?.complete(value)
-    }
-
-    private fun fail(reason: String) {
-        pending?.completeExceptionally(GattException(reason))
+    private fun fail(kind: GattOperation, reason: String) {
+        pending.fail(kind, GattException(reason))
     }
 
     private fun dropped(reason: String) {
-        pending?.completeExceptionally(GattException(reason))
+        pending.failAny(GattException(reason))
         incoming.close()
         if (!closed) {
             closed = true

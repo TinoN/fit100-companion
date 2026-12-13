@@ -40,7 +40,7 @@ android {
         targetSdk = 37
         // The build day as yyyyMMdd, so every later build has a higher code; the name is the semantic version.
         versionCode = buildDate.replace("-", "").toInt()
-        versionName = "1.0.0"
+        versionName = "1.0.1"
         buildConfigField("String", "BUILD_DATE", "\"$buildDate\"")
     }
 
