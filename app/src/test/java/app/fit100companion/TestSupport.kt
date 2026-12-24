@@ -91,7 +91,7 @@ class FakeWatchSource(
 
 /** The activity list's model, for tests that share nothing. */
 fun testActivitiesViewModel(data: TrainingData, clock: Clock, imports: SessionImport) =
-    app.fit100companion.ui.activities.ActivitiesViewModel(data, clock, imports, SessionExporter(), { error("this test shares nothing") })
+    app.fit100companion.ui.activities.ActivitiesViewModel(data, clock, imports, SessionExporter(), { error("this test shares nothing") }, { error("this test shares nothing") })
 
 /** A watch controller whose state a test sets directly; it records the user's actions. */
 class FakeWatchController(initial: WatchUiState = WatchUiState()) : WatchController {

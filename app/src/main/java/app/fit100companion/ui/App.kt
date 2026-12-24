@@ -1,6 +1,10 @@
 package app.fit100companion.ui
 
+import app.fit100companion.export.BatchExport
 import app.fit100companion.export.ShareExport
+import app.fit100companion.export.ShareRunStore
+import app.fit100companion.ui.activities.ShareRunHost
+import app.fit100companion.ui.activities.ShareRunViewModel
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -117,6 +121,18 @@ fun CompanionApp(container: AppContainer, navController: NavHostController = rem
     val sit by container.meditationSits.state.collectAsStateWithLifecycle()
     val sitting = currentTab == Tab.MEDITATE && sit is SitState.Running
 
+    // Files being sent one by one show where they stand over whatever screen is open.
+    val appContext = LocalContext.current.applicationContext
+    val runs = viewModel {
+        ShareRunViewModel(
+            ShareRunStore(appContext),
+            container.data,
+            BatchExport(container.data, container.exporter),
+            runFolder = { ShareExport.runFolder(appContext) },
+        )
+    }
+    ShareRunHost(runs)
+
     val locale = LocalConfiguration.current.locales[0]
     val formatter = remember(locale) { MetricFormatter(locale) }
     CompositionLocalProvider(LocalTrackMapProvider provides container.trackMap, LocalFormatter provides formatter) {
@@ -169,12 +185,20 @@ fun CompanionApp(container: AppContainer, navController: NavHostController = rem
                 composable<ActivitiesRoute> {
                     val context = LocalContext.current.applicationContext
                     val vm = viewModel {
-                        ActivitiesViewModel(container.data, container.clock, container.imports, container.exporter, { ShareExport.emptyFolder(context) })
+                        ActivitiesViewModel(
+                            container.data,
+                            container.clock,
+                            container.imports,
+                            container.exporter,
+                            exportFolder = { ShareExport.emptyFolder(context) },
+                            runFolder = { ShareExport.runFolder(context) },
+                        )
                     }
                     ActivitiesScreen(
                         viewModel = vm,
                         onOpenSession = ::openSession,
                         onOpenSettings = { openTab(Tab.PROFILE) },
+                        onShareOneByOne = runs::start,
                     )
                 }
                 composable<MeditationRoute> {

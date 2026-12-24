@@ -29,13 +29,13 @@ import kotlin.test.assertTrue
 class AppStartupTest {
     @Test
     fun `the app starts with its real wiring, unpaired and in sample mode`() {
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        val container = ApplicationProvider.getApplicationContext<Fit100App>().container
-        assertTrue(container.settings.sampleMode.value, "sample data until a watch is paired")
-        assertNull(container.watch.state.value.paired)
-        container.watch.syncNow()
-        assertEquals(WatchPhase.Idle, container.watch.state.value.phase, "nothing to sync without a paired watch")
-        activity.finish()
+        withRunningApp {
+            val container = ApplicationProvider.getApplicationContext<Fit100App>().container
+            assertTrue(container.settings.sampleMode.value, "sample data until a watch is paired")
+            assertNull(container.watch.state.value.paired)
+            container.watch.syncNow()
+            assertEquals(WatchPhase.Idle, container.watch.state.value.phase, "nothing to sync without a paired watch")
+        }
     }
 
     @Test
@@ -56,12 +56,24 @@ class AppStartupTest {
             close()
         }
 
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        val container = context.container
-        container.settings.setSampleMode(false)
-        val listed = runBlocking { withTimeout(10_000) { container.data.sessions().first { it.isNotEmpty() } } }
-        assertEquals(listOf("session-1447609989"), listed.map { it.id })
-        assertTrue(listed.single().hasGps)
-        activity.finish()
+        withRunningApp {
+            val container = context.container
+            container.settings.setSampleMode(false)
+            val listed = runBlocking { withTimeout(10_000) { container.data.sessions().first { it.isNotEmpty() } } }
+            assertEquals(listOf("session-1447609989"), listed.map { it.id })
+            assertTrue(listed.single().hasGps)
+        }
+    }
+
+    /**
+     * Opens the app's screen for [block] and destroys it afterwards. A screen only finished keeps
+     * its composition, loading spinner and all, and that animates again as soon as a later test in
+     * the same JVM draws a frame, so the later test's main looper never comes to rest.
+     */
+    private fun withRunningApp(block: () -> Unit) {
+        Robolectric.buildActivity(MainActivity::class.java).use {
+            it.setup()
+            block()
+        }
     }
 }

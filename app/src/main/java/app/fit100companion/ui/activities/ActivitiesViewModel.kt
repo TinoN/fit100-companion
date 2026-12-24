@@ -58,10 +58,15 @@ sealed interface ShareState {
     data class Exporting(val done: Int, val total: Int) : ShareState
 
     /** Some picked sessions have no [format]; [files] are those of the others, empty when none has one. */
-    data class Unavailable(val format: ExportFormat, val missing: List<app.fit100companion.export.Unavailable>, val files: List<File>) : ShareState
+    data class Unavailable(
+        val format: ExportFormat,
+        val missing: List<app.fit100companion.export.Unavailable>,
+        /** What would go out without them. */
+        val rest: Ready,
+    ) : ShareState
 
-    /** The files to hand to the share sheet now. */
-    data class Ready(val format: ExportFormat, val files: List<File>) : ShareState
+    /** The files to hand on now, those of [sessions] in order; all at once, or [oneByOne]. */
+    data class Ready(val format: ExportFormat, val sessions: List<SessionOverview>, val files: List<File>, val oneByOne: Boolean) : ShareState
 
     data class Failed(val reason: String) : ShareState
 }
@@ -83,6 +88,8 @@ class ActivitiesViewModel(
     private val exporter: SessionExporter,
     /** The private folder the shared files go into, emptied. */
     private val exportFolder: () -> File,
+    /** The private folder for files sent one by one, emptied. */
+    private val runFolder: () -> File,
     private val batch: BatchExport = BatchExport(data, exporter),
 ) : ViewModel() {
     private val today = LocalDate.now(clock)
@@ -157,16 +164,19 @@ class ActivitiesViewModel(
     private var exporting: Job? = null
 
     /** Writes a file for each picked session; [share] then says what to hand on. */
-    fun shareSelected(format: ExportFormat) {
+    fun shareSelected(format: ExportFormat, oneByOne: Boolean = false) {
         val sessions = state.value?.selected.orEmpty()
         if (sessions.isEmpty() || exporting?.isActive == true) return
         _share.value = ShareState.Exporting(0, sessions.size)
         exporting = viewModelScope.launch {
             _share.value = try {
-                val result = batch.export(sessions, format, exportFolder()) { done ->
+                val dir = if (oneByOne) runFolder() else exportFolder()
+                val result = batch.export(sessions, format, dir) { done ->
                     _share.update { if (it is ShareState.Exporting) it.copy(done = done) else it }
                 }
-                if (result.unavailable.isEmpty()) ShareState.Ready(format, result.files) else ShareState.Unavailable(format, result.unavailable, result.files)
+                val missing = result.unavailable.mapTo(HashSet()) { it.session.id }
+                val ready = ShareState.Ready(format, sessions.filter { it.id !in missing }, result.files, oneByOne)
+                if (result.unavailable.isEmpty()) ready else ShareState.Unavailable(format, result.unavailable, ready)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -178,7 +188,7 @@ class ActivitiesViewModel(
     /** The user sends the sessions that have the format, without the others. */
     fun shareRest() {
         val state = _share.value as? ShareState.Unavailable ?: return
-        if (state.files.isNotEmpty()) _share.value = ShareState.Ready(state.format, state.files)
+        if (state.rest.files.isNotEmpty()) _share.value = state.rest
     }
 
     /** Stops an export, or drops its result. */

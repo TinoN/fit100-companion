@@ -89,6 +89,11 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback|connectedDevice" />
 
+        <!-- Hears which app the share sheet opened, for files sent one by one; never exported. -->
+        <receiver
+            android:name=".export.ShareTargetReceiver"
+            android:exported="false" />
+
         <!-- Hands exported session files to the app the user picks in the share sheet. -->
         <provider
             android:name="androidx.core.content.FileProvider"

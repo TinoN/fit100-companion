@@ -74,6 +74,7 @@ import app.fit100companion.R
 import app.fit100companion.export.ExportFormat
 import app.fit100companion.export.NotExportable
 import app.fit100companion.export.ShareExport
+import app.fit100companion.export.ShareRun
 import app.fit100companion.importer.ImportSummary
 import app.fit100companion.insights.DateFilter
 import app.fit100companion.insights.PeriodSummary
@@ -101,7 +102,13 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 
 @Composable
-fun ActivitiesScreen(viewModel: ActivitiesViewModel, onOpenSession: (String) -> Unit, onOpenSettings: () -> Unit) {
+fun ActivitiesScreen(
+    viewModel: ActivitiesViewModel,
+    onOpenSession: (String) -> Unit,
+    onOpenSettings: () -> Unit,
+    /** Takes over several files the user wants to send one at a time. */
+    onShareOneByOne: (ShareRun) -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // GPX, TCX and FIT files carry no MIME type every file manager agrees on, so every file can be
     // picked; the import tells them apart by their content and counts the ones that are none of them.
@@ -121,17 +128,30 @@ fun ActivitiesScreen(viewModel: ActivitiesViewModel, onOpenSession: (String) -> 
     var picking by rememberSaveable { mutableStateOf(false) }
     var formats by remember { mutableStateOf<List<ExportFormat>?>(null) }
     LaunchedEffect(picking) { formats = if (picking) viewModel.shareFormats() else null }
+    // The format picked for several activities, while the user says how to send them.
+    var howFor by rememberSaveable { mutableStateOf<ExportFormat?>(null) }
+    val count = state?.selected?.size ?: 0
     formats?.takeIf { picking }?.let { offered ->
         ExportSheet(
             formats = offered,
             onPick = {
                 picking = false
-                viewModel.shareSelected(it)
+                if (count > 1) howFor = it else viewModel.shareSelected(it)
             },
             onDismiss = { picking = false },
         )
     }
-    ShareSteps(viewModel, snackbar)
+    howFor?.takeIf { count > 1 }?.let { format ->
+        ShareWayDialog(
+            count = count,
+            onPick = { oneByOne ->
+                howFor = null
+                viewModel.shareSelected(format, oneByOne)
+            },
+            onDismiss = { howFor = null },
+        )
+    }
+    ShareSteps(viewModel, snackbar, onShareOneByOne)
     Box(Modifier.fillMaxSize()) {
         ActivitiesContent(
             state = state,
@@ -160,7 +180,7 @@ fun ActivitiesScreen(viewModel: ActivitiesViewModel, onOpenSession: (String) -> 
 
 /** What follows the choice of a format: progress, what cannot be sent, then the share sheet. */
 @Composable
-private fun ShareSteps(viewModel: ActivitiesViewModel, snackbar: SnackbarHostState) {
+private fun ShareSteps(viewModel: ActivitiesViewModel, snackbar: SnackbarHostState, onShareOneByOne: (ShareRun) -> Unit) {
     val share by viewModel.share.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val chooser = stringResource(R.string.selection_chooser)
@@ -170,13 +190,11 @@ private fun ShareSteps(viewModel: ActivitiesViewModel, snackbar: SnackbarHostSta
             is ShareState.Ready -> {
                 viewModel.cancelShare()
                 val single = current.files.singleOrNull()
-                context.startActivity(
-                    if (single != null) {
-                        ShareExport.intent(context, single, current.format.mimeType, chooser)
-                    } else {
-                        ShareExport.intent(context, current.files, current.format.mimeType, chooser)
-                    },
-                )
+                when {
+                    single != null -> context.startActivity(ShareExport.intent(context, single, current.format.mimeType, chooser))
+                    current.oneByOne -> onShareOneByOne(ShareRun.of(current.format, current.sessions, current.files))
+                    else -> context.startActivity(ShareExport.intent(context, current.files, current.format.mimeType, chooser))
+                }
             }
             is ShareState.Failed -> {
                 viewModel.cancelShare()
@@ -205,7 +223,7 @@ private fun ShareSteps(viewModel: ActivitiesViewModel, snackbar: SnackbarHostSta
 /** Names every picked activity that has no file in the format, and why; nothing is left out unsaid. */
 @Composable
 private fun UnavailableDialog(state: ShareState.Unavailable, onSendRest: () -> Unit, onDismiss: () -> Unit) {
-    val rest = state.files.size
+    val rest = state.rest.files.size
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.testTag("share-unavailable"),

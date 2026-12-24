@@ -23,24 +23,43 @@ object ShareExport {
      */
     fun newFile(context: Context, fileName: String): File = File(emptyFolder(context), fileName)
 
-    /** The app's private export folder, emptied for the next export. */
+    /**
+     * The app's private export folder, emptied for the next export. The files of an open
+     * [ShareRun] stay: the user has yet to send them.
+     */
     fun emptyFolder(context: Context): File {
         val dir = File(context.cacheDir, DIR).apply { mkdirs() }
-        dir.listFiles()?.forEach { it.delete() }
+        val keep = if (ShareRunStore(context).run != null) runPath(context) else null
+        dir.listFiles()?.forEach { if (it != keep) it.deleteRecursively() }
         return dir
     }
 
+    /** Where the files of a [ShareRun] are. */
+    fun runPath(context: Context): File = File(context.cacheDir, "$DIR/run")
+
+    /** The folder for a new [ShareRun], emptied; only while no run is open. */
+    fun runFolder(context: Context): File {
+        emptyFolder(context)
+        return runPath(context).apply {
+            deleteRecursively()
+            mkdirs()
+        }
+    }
+
     /** A share intent for [target], a file from [newFile]. */
-    fun intent(context: Context, target: File, mimeType: String, chooserTitle: String): Intent {
+    fun intent(context: Context, target: File, mimeType: String, chooserTitle: String): Intent =
+        Intent.createChooser(send(context, target, mimeType), chooserTitle)
+
+    /** The send of one file, with read access for whoever receives it. */
+    fun send(context: Context, target: File, mimeType: String): Intent {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.exports", target)
-        val send = Intent(Intent.ACTION_SEND).apply {
+        return Intent(Intent.ACTION_SEND).apply {
             type = mimeType
             putExtra(Intent.EXTRA_STREAM, uri)
             putExtra(Intent.EXTRA_TITLE, target.name)
             clipData = ClipData.newRawUri(target.name, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        return Intent.createChooser(send, chooserTitle)
     }
 
     /** A share intent for several [targets] from [emptyFolder], all of one [mimeType], each a file of its own. */

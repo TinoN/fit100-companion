@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Renaming and deleting activities, and the shared loading and empty states. -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="session_more">More options</string>
     <string name="session_actions">Select, rename or delete</string>
     <string name="session_rename">Rename</string>
@@ -43,6 +43,30 @@
     </plurals>
     <string name="selection_ok">OK</string>
     <string name="selection_failed">Could not prepare the files: %1$s</string>
+
+    <string name="share_way_title">How to share?</string>
+    <string name="share_way_all">All at once</string>
+    <plurals name="share_way_all_hint">
+        <item quantity="one">One share with %1$d file</item>
+        <item quantity="other">One share with %1$d files</item>
+    </plurals>
+    <string name="share_way_one">One by one</string>
+    <string name="share_way_one_hint">For apps like Signal that take only one file</string>
+
+    <string name="run_title">Share one by one</string>
+    <string name="run_position">%1$d of %2$d</string>
+    <string name="run_up_next">Up next</string>
+    <string name="run_finished">No more files to open</string>
+    <string name="run_next">Next</string>
+    <string name="run_skip">Skip</string>
+    <string name="run_stop">Stop</string>
+    <string name="run_done">Done</string>
+    <string name="run_again" tools:ignore="PluralsCandidate">Open %1$d of %2$d again</string>
+    <string name="run_other_app">Use another app</string>
+    <string name="run_will_ask">You will be asked which app to use.</string>
+    <string name="run_gone">The files are no longer on this phone.</string>
+    <string name="run_start_again">Start again</string>
+    <string name="run_preparing">Preparing the files…</string>
 
     <string name="dialog_cancel">Cancel</string>
     <string name="loading">Loading</string>

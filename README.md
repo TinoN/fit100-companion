@@ -24,7 +24,7 @@ See [NOTICE](NOTICE).
 - **Meditation timer** with gongs in one of two tones, an optional Metta part, and every sit in the calendar.
 - **Import** of GPX, TCX and FIT files, one, many or a whole folder, so history recorded elsewhere lives on the phone too.
 - **Complete export** of a session as FIT, TCX, GPX or a lossless JSON archive, not just the route.
-- **Several activities at once**: pick them in the list and share one file each, in one format.
+- **Several activities at once**: pick them in the list and share one file each, in one format - all at once, or one by one for apps such as Signal that take only one file.
 - **Export of everything at once**, and a **full backup** the app restores without loss.
 - **GPS assist data** for faster GPS fixes, sent to the watch after a sync when the last update is a day old, or when you tap "Update now".
 

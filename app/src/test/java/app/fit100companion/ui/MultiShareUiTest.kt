@@ -80,6 +80,11 @@ class MultiShareUiTest {
         compose.onNodeWithTag("export-$format").performClick()
     }
 
+    private fun shareAllAtOnce(format: String) {
+        share(format)
+        compose.onNodeWithTag("share-all").performClick()
+    }
+
     /** The share intent inside the chooser, once the files are written. */
     private fun sent(): Intent {
         var chooser: Intent? = null
@@ -134,7 +139,7 @@ class MultiShareUiTest {
         compose.onNodeWithTag("select").performClick()
         tap(run.id)
         tap(twin.id)
-        share("FIT")
+        shareAllAtOnce("FIT")
         val send = sent()
         assertEquals(Intent.ACTION_SEND_MULTIPLE, send.action)
         assertEquals("application/vnd.ant.fit", send.type)
@@ -179,7 +184,7 @@ class MultiShareUiTest {
         tap(run.id)
         tap(treadmill.id)
         tap(sitId)
-        share("GPX")
+        shareAllAtOnce("GPX")
         waitForTag("share-unavailable")
         compose.onNodeWithText("2 activities have no .gpx file").assertIsDisplayed()
         compose.onNodeWithText("no route, which GPX needs", substring = true).assertIsDisplayed()

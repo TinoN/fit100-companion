@@ -40,7 +40,7 @@ android {
         targetSdk = 37
         // The build day as yyyyMMdd, so every later build has a higher code; the name is the semantic version.
         versionCode = buildDate.replace("-", "").toInt()
-        versionName = "1.1.0"
+        versionName = "1.2.0"
         buildConfigField("String", "BUILD_DATE", "\"$buildDate\"")
     }
 
@@ -48,6 +48,13 @@ android {
         // Timber comes in only through MapLibre and brings its lint checks along; the app logs
         // with android.util.Log on purpose and never uses Timber.
         disable += "LogNotTimber"
+    }
+
+    // The app sets its own English locale for dates, so no language may be split off a bundle.
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 
     signingConfigs {
