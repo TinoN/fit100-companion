@@ -89,6 +89,10 @@ class FakeWatchSource(
     }
 }
 
+/** The activity list's model, for tests that share nothing. */
+fun testActivitiesViewModel(data: TrainingData, clock: Clock, imports: SessionImport) =
+    app.fit100companion.ui.activities.ActivitiesViewModel(data, clock, imports, SessionExporter(), { error("this test shares nothing") })
+
 /** A watch controller whose state a test sets directly; it records the user's actions. */
 class FakeWatchController(initial: WatchUiState = WatchUiState()) : WatchController {
     override val state = MutableStateFlow(initial)
@@ -207,6 +211,7 @@ fun testContainer(
     meditations: MeditationStore = InMemoryMeditationStore(),
     sits: MeditationSits = testSits(meditations),
     meditationSettings: MeditationSettings = InMemoryMeditationSettings(),
+    gongPreview: FakeGongPlayer = FakeGongPlayer(now = { 0L }),
     quietAccess: QuietAccess = FakeQuietAccess(),
     backups: app.fit100companion.export.AutoBackup? = null,
     /** Never the network in tests: GitHub "cannot be reached" unless a test says otherwise. */
@@ -227,6 +232,7 @@ fun testContainer(
         meditations = meditations,
         meditationSits = sits,
         meditationSettings = meditationSettings,
+        gongPreview = gongPreview,
         quietAccess = quietAccess,
         dataExchange = FakeExportSource(watch, meditations),
         backups = backups,
@@ -263,6 +269,7 @@ fun databaseContainer(
         meditations = meditations,
         meditationSits = testSits(meditations),
         meditationSettings = InMemoryMeditationSettings(),
+        gongPreview = FakeGongPlayer(now = { 0L }),
         quietAccess = FakeQuietAccess(),
         dataExchange = exchange,
     )

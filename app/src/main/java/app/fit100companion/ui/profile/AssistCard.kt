@@ -1,14 +1,14 @@
 package app.fit100companion.ui.profile
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,15 +46,15 @@ import app.fit100companion.assist.SdkLookup
 import app.fit100companion.export.ShareSyncLog
 import app.fit100companion.sync.WatchController
 import app.fit100companion.sync.WatchPhase
+import app.fit100companion.ui.components.uiDateTime
 import java.time.Clock
 import java.time.Instant
-import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 /**
  * GPS assist data: how current the watch's data is and until when, the user's "update now", the
- * update's log, the download address and its setup, and, always visible, that only the user
- * starts an update and where the data comes from. Without a download address (as every install
+ * update's log, the download address and its setup, and, always visible, when updates run by
+ * themselves and where the data comes from. Without a download address (as every install
  * starts) the card asks for one instead of offering the update.
  */
 @Composable
@@ -290,6 +290,6 @@ private fun attemptText(record: AssistRecord, clock: Clock): String? {
     return stringResource(R.string.assist_attempt, dateTime(attempt.atMillis, clock), reason)
 }
 
-private val format = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+private val format get() = uiDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
 
 private fun dateTime(millis: Long, clock: Clock): String = format.format(Instant.ofEpochMilli(millis).atZone(clock.zone))

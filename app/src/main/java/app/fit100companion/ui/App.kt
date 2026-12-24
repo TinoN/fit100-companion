@@ -1,5 +1,6 @@
 package app.fit100companion.ui
 
+import app.fit100companion.export.ShareExport
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -166,7 +167,10 @@ fun CompanionApp(container: AppContainer, navController: NavHostController = rem
                     SleepScreen(viewModel = vm, onBack = { navController.popBackStack() })
                 }
                 composable<ActivitiesRoute> {
-                    val vm = viewModel { ActivitiesViewModel(container.data, container.clock, container.imports) }
+                    val context = LocalContext.current.applicationContext
+                    val vm = viewModel {
+                        ActivitiesViewModel(container.data, container.clock, container.imports, container.exporter, { ShareExport.emptyFolder(context) })
+                    }
                     ActivitiesScreen(
                         viewModel = vm,
                         onOpenSession = ::openSession,
@@ -181,6 +185,7 @@ fun CompanionApp(container: AppContainer, navController: NavHostController = rem
                             settings = container.meditationSettings,
                             quietAccess = container.quietAccess,
                             watchPaired = container.watch.state.map { it.paired != null },
+                            preview = container.gongPreview,
                             clock = container.clock,
                             firstDayOfWeek = WeekFields.of(locale).firstDayOfWeek,
                         )

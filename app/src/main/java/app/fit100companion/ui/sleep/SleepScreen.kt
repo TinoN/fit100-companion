@@ -63,10 +63,11 @@ import app.fit100companion.ui.components.LoadingState
 import app.fit100companion.ui.components.LocalFormatter
 import app.fit100companion.ui.components.QuantityText
 import app.fit100companion.ui.components.formatMinuteOfDay
+import app.fit100companion.ui.components.uiDatePattern
+import app.fit100companion.ui.components.uiLocale
 import app.fit100companion.ui.home.HomeCard
 import app.fit100companion.ui.theme.AppTheme
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle as DayTextStyle
 
 @Composable
@@ -147,7 +148,7 @@ private fun NightHeader(state: SleepUiState, onPrevious: () -> Unit, onNext: () 
                 style = MaterialTheme.typography.titleLarge,
             )
             Text(
-                stringResource(R.string.sleep_night_to, DateTimeFormatter.ofPattern(pattern).format(date)),
+                stringResource(R.string.sleep_night_to, uiDatePattern(pattern).format(date)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -346,7 +347,7 @@ private fun WeekCard(week: SleepWeek, formatter: MetricFormatter, onShow: (Local
                         }
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            day.date.dayOfWeek.getDisplayName(DayTextStyle.NARROW, locale),
+                            day.date.dayOfWeek.getDisplayName(DayTextStyle.NARROW, uiLocale()),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = if (selected) FontWeight.Bold else null,
                             color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,

@@ -6,8 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,8 +24,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -81,9 +81,10 @@ import app.fit100companion.ui.components.SampleDataBanner
 import app.fit100companion.ui.components.SectionHeader
 import app.fit100companion.ui.components.formatMinuteOfDay
 import app.fit100companion.ui.components.fullBleed
+import app.fit100companion.ui.components.uiDatePattern
+import app.fit100companion.ui.components.uiLocale
 import app.fit100companion.ui.theme.AppTheme
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle as DayTextStyle
 
 @Composable
@@ -246,8 +247,8 @@ private fun DayHeader(
  */
 @Composable
 private fun dayLabel(day: LocalDate, today: LocalDate): Pair<String, String> {
-    val date = DateTimeFormatter.ofPattern(if (day.year == today.year) "d MMMM" else "d MMMM yyyy").format(day)
-    val weekday = DateTimeFormatter.ofPattern("EEEE").format(day)
+    val date = uiDatePattern(if (day.year == today.year) "d MMMM" else "d MMMM yyyy").format(day)
+    val weekday = uiDatePattern("EEEE").format(day)
     return when (day) {
         today -> stringResource(R.string.home_today) to "$weekday, $date"
         today.minusDays(1) -> stringResource(R.string.home_yesterday) to "$weekday, $date"
@@ -446,7 +447,7 @@ private fun WeekCard(state: HomeUiState, goal: Long, formatter: MetricFormatter,
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        day.date.dayOfWeek.getDisplayName(DayTextStyle.NARROW, locale),
+                        day.date.dayOfWeek.getDisplayName(DayTextStyle.NARROW, uiLocale()),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = if (selected) FontWeight.Bold else null,
                         color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -468,8 +469,8 @@ private fun weekRange(first: LocalDate, last: LocalDate): String {
     }
     return stringResource(
         R.string.home_week_range,
-        DateTimeFormatter.ofPattern(start).format(first),
-        DateTimeFormatter.ofPattern("d MMMM").format(last),
+        uiDatePattern(start).format(first),
+        uiDatePattern("d MMMM").format(last),
     )
 }
 
@@ -580,7 +581,7 @@ private fun SleepTile(card: SleepCard?, day: LocalDate, formatter: MetricFormatt
         Caption(
             stringResource(R.string.health_sleep_window, formatMinuteOfDay(night.fallAsleepMinuteOfDay), formatMinuteOfDay(night.wakeUpMinuteOfDay)),
         )
-        if (card.date != day) Caption(stringResource(R.string.health_sleep_night_to, DateTimeFormatter.ofPattern("EEE d MMM").format(card.date)))
+        if (card.date != day) Caption(stringResource(R.string.health_sleep_night_to, uiDatePattern("EEE d MMM").format(card.date)))
         Spacer(Modifier.weight(1f))
         val stages = listOf(night.deepMinutes, night.lightMinutes, night.remMinutes, night.awakeMinutes)
         val stageNames = listOf(R.string.sleep_deep, R.string.sleep_light, R.string.sleep_rem, R.string.sleep_awake).map { stringResource(it) }

@@ -4,6 +4,9 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.fit100companion.data.TrainingData
+import app.fit100companion.export.BatchExport
+import app.fit100companion.export.ExportFormat
+import app.fit100companion.export.SessionExporter
 import app.fit100companion.insights.ActivityFilter
 import app.fit100companion.insights.ActivityLists
 import app.fit100companion.insights.DateFilter
@@ -11,8 +14,10 @@ import app.fit100companion.insights.MonthGroup
 import app.fit100companion.insights.PeriodSummary
 import app.fit100companion.importer.ImportSummary
 import app.fit100companion.importer.SessionImport
+import app.fit100companion.model.SessionOverview
 import app.fit100companion.model.SportKind
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +26,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 import java.time.Clock
 import java.time.LocalDate
 
@@ -37,7 +43,28 @@ data class ActivitiesUiState(
     /** Workouts from the watch that sample data hides; see [TrainingData.hiddenWatchSessions]. */
     val hiddenWatchSessions: Int = 0,
     val import: ImportState = ImportState.Idle,
-)
+    /** The sessions picked for sharing, among those shown; null outside the selection mode. */
+    val selection: Set<String>? = null,
+) {
+    /** The picked sessions, in the list's order. */
+    val selected: List<SessionOverview>
+        get() = selection?.let { picked -> groups.flatMap { it.sessions }.filter { it.id in picked } }.orEmpty()
+}
+
+/** Where sharing the picked sessions stands. */
+sealed interface ShareState {
+    data object Idle : ShareState
+
+    data class Exporting(val done: Int, val total: Int) : ShareState
+
+    /** Some picked sessions have no [format]; [files] are those of the others, empty when none has one. */
+    data class Unavailable(val format: ExportFormat, val missing: List<app.fit100companion.export.Unavailable>, val files: List<File>) : ShareState
+
+    /** The files to hand to the share sheet now. */
+    data class Ready(val format: ExportFormat, val files: List<File>) : ShareState
+
+    data class Failed(val reason: String) : ShareState
+}
 
 /** Where importing files stands; the last summary stays until the user dismisses it. */
 sealed interface ImportState {
@@ -49,12 +76,22 @@ sealed interface ImportState {
     data class Finished(val summary: ImportSummary) : ImportState
 }
 
-class ActivitiesViewModel(private val data: TrainingData, clock: Clock, private val imports: SessionImport) : ViewModel() {
+class ActivitiesViewModel(
+    private val data: TrainingData,
+    clock: Clock,
+    private val imports: SessionImport,
+    private val exporter: SessionExporter,
+    /** The private folder the shared files go into, emptied. */
+    private val exportFolder: () -> File,
+    private val batch: BatchExport = BatchExport(data, exporter),
+) : ViewModel() {
     private val today = LocalDate.now(clock)
     private val filter = MutableStateFlow(ActivityFilter())
     private val importState = MutableStateFlow<ImportState>(ImportState.Idle)
 
-    val state: StateFlow<ActivitiesUiState?> = combine(
+    private val selection = MutableStateFlow<Set<String>?>(null)
+
+    private val listed = combine(
         data.isSample, data.sessions(), filter, data.hiddenWatchSessions, importState,
     ) { sample, sessions, f, hidden, import ->
         val shown = f.apply(sessions, today)
@@ -69,13 +106,86 @@ class ActivitiesViewModel(private val data: TrainingData, clock: Clock, private 
             hiddenWatchSessions = hidden,
             import = import,
         )
+    }
+
+    val state: StateFlow<ActivitiesUiState?> = combine(listed, selection) { list, picked ->
+        // What the filter hides, or was deleted, is not picked: nothing unseen is ever sent.
+        val shown = list.groups.flatMapTo(HashSet()) { group -> group.sessions.map { it.id } }
+        list.copy(selection = picked?.intersect(shown))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun toggleSport(sport: SportKind) = filter.update { it.toggle(sport) }
+    fun toggleSport(sport: SportKind) = refilter { it.toggle(sport) }
 
-    fun clearSports() = filter.update { it.copy(sports = emptySet()) }
+    fun clearSports() = refilter { it.copy(sports = emptySet()) }
 
-    fun setDates(dates: DateFilter) = filter.update { it.copy(dates = dates) }
+    fun setDates(dates: DateFilter) = refilter { it.copy(dates = dates) }
+
+    /** Changes the filter; a picked session it hides stays unpicked when it comes back. */
+    private fun refilter(change: (ActivityFilter) -> ActivityFilter) {
+        state.value?.selection?.let { selection.value = it }
+        filter.update(change)
+    }
+
+    /** Opens the selection mode, with [id] picked when given. */
+    fun select(id: String? = null) {
+        selection.value = setOfNotNull(id)
+    }
+
+    fun toggleSelected(id: String) {
+        val picked = state.value?.selection ?: return
+        selection.value = if (id in picked) picked - id else picked + id
+    }
+
+    fun clearSelection() {
+        if (selection.value != null) selection.value = emptySet()
+    }
+
+    fun endSelection() {
+        cancelShare()
+        selection.value = null
+    }
+
+    /** The formats to offer: for one session those it has, as its own screen does; for several, all. */
+    suspend fun shareFormats(): List<ExportFormat> {
+        val only = state.value?.selected?.singleOrNull() ?: return ExportFormat.entries
+        val session = data.session(only.id) ?: return ExportFormat.entries
+        return exporter.availableFormats(session)
+    }
+
+    private val _share = MutableStateFlow<ShareState>(ShareState.Idle)
+    val share: StateFlow<ShareState> = _share.asStateFlow()
+    private var exporting: Job? = null
+
+    /** Writes a file for each picked session; [share] then says what to hand on. */
+    fun shareSelected(format: ExportFormat) {
+        val sessions = state.value?.selected.orEmpty()
+        if (sessions.isEmpty() || exporting?.isActive == true) return
+        _share.value = ShareState.Exporting(0, sessions.size)
+        exporting = viewModelScope.launch {
+            _share.value = try {
+                val result = batch.export(sessions, format, exportFolder()) { done ->
+                    _share.update { if (it is ShareState.Exporting) it.copy(done = done) else it }
+                }
+                if (result.unavailable.isEmpty()) ShareState.Ready(format, result.files) else ShareState.Unavailable(format, result.unavailable, result.files)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ShareState.Failed(e.message ?: e.javaClass.simpleName)
+            }
+        }
+    }
+
+    /** The user sends the sessions that have the format, without the others. */
+    fun shareRest() {
+        val state = _share.value as? ShareState.Unavailable ?: return
+        if (state.files.isNotEmpty()) _share.value = ShareState.Ready(state.format, state.files)
+    }
+
+    /** Stops an export, or drops its result. */
+    fun cancelShare() {
+        exporting?.cancel()
+        _share.value = ShareState.Idle
+    }
 
     fun showWatchData() = data.showWatchData()
 
@@ -131,6 +241,6 @@ class ActivitiesViewModel(private val data: TrainingData, clock: Clock, private 
     }
 
     fun reset() {
-        filter.value = ActivityFilter()
+        refilter { ActivityFilter() }
     }
 }

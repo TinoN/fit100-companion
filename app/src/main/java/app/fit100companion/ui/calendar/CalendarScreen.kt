@@ -39,8 +39,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -67,6 +67,8 @@ import app.fit100companion.ui.components.LocalFormatter
 import app.fit100companion.ui.components.QuantityText
 import app.fit100companion.ui.components.SampleDataBanner
 import app.fit100companion.ui.components.SectionHeader
+import app.fit100companion.ui.components.uiDatePattern
+import app.fit100companion.ui.components.uiLocale
 import app.fit100companion.ui.home.GoalRings
 import app.fit100companion.ui.home.goalColor
 import app.fit100companion.ui.home.goalLabel
@@ -74,7 +76,6 @@ import app.fit100companion.ui.home.goalQuantity
 import app.fit100companion.ui.sport.family
 import app.fit100companion.ui.theme.AppTheme
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 import java.util.Locale
@@ -203,7 +204,7 @@ private fun MonthCard(state: CalendarUiState, onPrevious: () -> Unit, onNext: ()
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    DateTimeFormatter.ofPattern("LLLL yyyy", locale).format(month.month),
+                    uiDatePattern("LLLL yyyy").format(month.month),
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.semantics { heading() }.testTag("calendar-month"),
                 )
@@ -222,7 +223,7 @@ private fun MonthCard(state: CalendarUiState, onPrevious: () -> Unit, onNext: ()
         Row(Modifier.clearAndSetSemantics {}) {
             (0L..6L).map { firstDayOfWeek.plus(it) }.forEach { dayOfWeek ->
                 Text(
-                    dayOfWeek.getDisplayName(TextStyle.NARROW, locale),
+                    dayOfWeek.getDisplayName(TextStyle.NARROW, uiLocale()),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -318,7 +319,7 @@ private const val MAX_DOTS = 3
 @Composable
 private fun dayDescription(day: CalendarDay, isToday: Boolean): String {
     val parts = buildList {
-        add(DateTimeFormatter.ofPattern("EEEE d MMMM").format(day.date).let { if (isToday) "${stringResource(R.string.calendar_today)}, $it" else it })
+        add(uiDatePattern("EEEE d MMMM").format(day.date).let { if (isToday) "${stringResource(R.string.calendar_today)}, $it" else it })
         day.workouts.size.takeIf { it > 0 }?.let { add(pluralStringResource(R.plurals.calendar_workouts, it, it)) }
         day.meditations.size.takeIf { it > 0 }?.let { add(pluralStringResource(R.plurals.calendar_meditations, it, it)) }
         day.goals?.let { add(pluralStringResource(R.plurals.calendar_goals_reached, it.size, day.goalsReached, it.size)) }
@@ -367,7 +368,7 @@ private fun DayCard(day: CalendarDay, today: LocalDate, onEditGoals: () -> Unit)
     CalendarCard(Modifier.testTag("calendar-day")) {
         Column {
             Text(
-                DateTimeFormatter.ofPattern(pattern).format(day.date),
+                uiDatePattern(pattern).format(day.date),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = 10.dp).semantics { heading() },
             )

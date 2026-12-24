@@ -1,5 +1,6 @@
 package app.fit100companion.data
 
+import app.fit100companion.meditation.GongTone
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Before
@@ -36,5 +37,12 @@ class MeditationSettingsTest {
 
         settings.update(settings.preferences.value.copy(recordHeartRate = false))
         assertFalse(PreferenceMeditationSettings(context).preferences.value.recordHeartRate)
+    }
+
+    @Test
+    fun `the gong tone is bright until the user picks, and is remembered`() {
+        assertEquals(GongTone.BRIGHT, PreferenceMeditationSettings(context).preferences.value.tone)
+        PreferenceMeditationSettings(context).update(MeditationPreferences(tone = GongTone.DEEP))
+        assertEquals(GongTone.DEEP, PreferenceMeditationSettings(context).preferences.value.tone)
     }
 }

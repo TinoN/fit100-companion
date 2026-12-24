@@ -20,7 +20,7 @@ import app.fit100companion.protocol.sync.FakeGattWatch
 import app.fit100companion.protocol.sync.KeptRecordReplay
 import app.fit100companion.protocol.sync.SyncDataType
 import app.fit100companion.protocol.sync.SyncOutput
-import app.fit100companion.ui.activities.ActivitiesViewModel
+import app.fit100companion.testActivitiesViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.filterNotNull
@@ -103,7 +103,7 @@ class SyntheticRunSyncTest {
             assertEquals(KeptRecovery.NONE, store.recoverKept(clock.zone), "nothing left to read again")
 
             val data = TrainingData(settings, WatchTrainingSource(repository), SampleTrainingSource(clock))
-            val list = ActivitiesViewModel(data, clock, FakeImport()).state.filterNotNull().first()
+            val list = testActivitiesViewModel(data, clock, FakeImport()).state.filterNotNull().first()
             assertEquals(false, list.isSample)
             val row = list.groups.single().sessions.single()
             assertEquals("session-1447609989", row.id)

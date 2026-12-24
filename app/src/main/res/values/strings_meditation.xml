@@ -32,6 +32,10 @@
     <string name="meditation_metta_length">Metta</string>
     <string name="meditation_settle_title">Settle in</string>
     <string name="meditation_settle_body">A quiet moment after Start, before the start gong.</string>
+    <string name="meditation_tone_title">Gong tone</string>
+    <string name="meditation_tone_body">Tap a tone to hear it.</string>
+    <string name="meditation_tone_bright">Bright</string>
+    <string name="meditation_tone_deep">Deep</string>
     <string name="meditation_gongs_plain">Gongs at the start and the end · %1$s in all</string>
     <string name="meditation_gongs_metta">Gongs at the start, before Metta and at the end · %1$s in all</string>
     <string name="meditation_heart_rate_title">Record heart rate</string>

@@ -8,7 +8,7 @@ import app.fit100companion.data.SampleTrainingSource
 import app.fit100companion.data.TrainingData
 import app.fit100companion.importer.ImportSummary
 import app.fit100companion.importer.SessionImport
-import app.fit100companion.ui.activities.ActivitiesViewModel
+import app.fit100companion.testActivitiesViewModel
 import app.fit100companion.ui.activities.ImportState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -57,7 +57,7 @@ class ImportViewModelTest {
 
             override suspend fun importFolder(tree: Uri, onProgress: (done: Int, total: Int) -> Unit) = error("not used")
         }
-        val vm = ActivitiesViewModel(data, TestClock, imports)
+        val vm = testActivitiesViewModel(data, TestClock, imports)
         backgroundScope.launch { vm.state.collect {} }
         val files = listOf("a", "b", "c").map { Uri.parse("content://x/$it") }
 

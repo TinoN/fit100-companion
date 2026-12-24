@@ -25,6 +25,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.time.Clock
@@ -38,8 +39,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * GPS assist updates through the sync manager, against a scripted watch that takes the file: only
- * by hand, on a connection of its own, never started by a sync, and every attempt kept with its log.
+ * GPS assist updates through the sync manager, against a scripted watch that takes the file: by
+ * hand or after a complete sync, on a connection of its own, and every attempt kept with its log.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class WatchSyncManagerAssistTest {
@@ -52,17 +53,21 @@ class WatchSyncManagerAssistTest {
         val received = mutableListOf<Byte>()
         val keys = mutableListOf<String>()
         var endSum: Long? = null
+        var prn = 10
+        private var pieces = 0
 
         fun answer(packet: ShortPacket): ShortPacket? {
             keys += "%02x%02x".format(packet.command, packet.key)
             return when {
                 packet.command == 0x02 && packet.key == 0xA5 -> ShortPacket(0x02, 0xA5, byteArrayOf(gpsState.toByte(), 1, 0))
+                packet.command == AssistTransfer.CONNECTION_COMMAND && packet.key == AssistTransfer.CONNECTION_KEY -> ShortPacket(0x03, 0x35, byteArrayOf(1, 6))
                 packet.command != AssistTransfer.COMMAND -> null
                 packet.key == AssistTransfer.KEY_START -> ShortPacket(0xD1, 0x01, byteArrayOf(0))
-                packet.key == AssistTransfer.KEY_PRN -> ShortPacket(0xD1, 0x05, byteArrayOf(0, 1))
+                packet.key == AssistTransfer.KEY_PRN -> ShortPacket(0xD1, 0x05, byteArrayOf(0, prn.toByte()))
                 packet.key == AssistTransfer.KEY_PIECE -> {
                     received += packet.payload.drop(1)
                     val offset = received.size
+                    if (++pieces % prn != 0) return null
                     ShortPacket(0xD1, 0x02, byteArrayOf(0, 0, 0, 0, 0) + ByteArray(4) { (offset ushr (8 * it)).toByte() })
                 }
                 packet.key == AssistTransfer.KEY_END -> {
@@ -136,7 +141,7 @@ class WatchSyncManagerAssistTest {
     )
 
     @Test
-    fun `by hand - download, merge, a connection of its own, the file piece by piece, then the record and the log`() = runTest {
+    fun `by hand - download, merge, a connection of its own, the file whole, then the record and the log`() = runTest {
         val rig = Rig(this)
         rig.manager.updateAssistData()
         advanceUntilIdle()
@@ -171,35 +176,106 @@ class WatchSyncManagerAssistTest {
     }
 
     @Test
-    fun `a sync never starts, schedules or queues an update, even when the watch's data has run out`() = runTest {
-        for (record in listOf(AssistRecord(), pushedBefore(0.5), pushedBefore(2.5), pushedBefore(4.0))) {
+    fun `a complete sync sends fresh data when none was ever sent or the last is a day old, without an idle moment`() = runTest {
+        for (record in listOf(AssistRecord(), pushedBefore(1.0), pushedBefore(4.0))) {
             val rig = Rig(this, record)
             rig.manager.syncNow()
             advanceUntilIdle()
-            assertEquals(SyncOutcome.Kind.COMPLETE, rig.manager.state.value.lastOutcome?.kind)
-            assertEquals(1, rig.transports.size, "only the sync's own connection for $record")
-            assertEquals(0, rig.server.downloads, "nothing downloaded for $record")
-            assertTrue("d101" !in rig.transfer.keys && "02a5" !in rig.transfer.keys, "no assist request on the sync's connection")
-            assertTrue(rig.phases.none { it is WatchPhase.UpdatingAssist }, "the phase never shows an update: ${rig.phases}")
-            assertEquals(record, rig.manager.assist.value, "the record is untouched")
-            assertNull(rig.manager.assistLog())
 
-            advanceTimeBy(3 * 86_400_000L)
-            assertEquals(1, rig.transports.size, "and nothing follows later")
+            assertEquals(2, rig.transports.size, "the sync's connection, then the update's own for $record")
+            assertEquals(0, rig.transports[1].framedWrites())
+            assertEquals(SyncOutcome.Kind.COMPLETE, rig.manager.state.value.lastOutcome?.kind, "the sync keeps its outcome")
+            val now = rig.manager.assist.value!!
+            assertEquals(AssistAttempt.SUCCESS, now.lastAttempt?.outcome)
+            assertEquals(false, now.lastAttempt?.manual)
+            runCurrent()
+            assertEquals(WatchPhase.Idle, rig.manager.state.value.phase)
+            val busy = rig.phases.dropWhile { !it.busy }.dropLastWhile { !it.busy }
+            assertTrue(busy.all { it.busy }, "never idle in between: ${rig.phases}")
+            val update = busy.indexOfFirst { it is WatchPhase.UpdatingAssist }
+            assertTrue(busy.drop(update).all { it is WatchPhase.UpdatingAssist }, "its own phase to the end: ${rig.phases}")
+            assertTrue("Started: after a sync" in rig.manager.assistLog().orEmpty())
+
+            rig.manager.syncNow()
+            advanceUntilIdle()
+            assertEquals(3, rig.transports.size, "not again the same day")
         }
     }
 
     @Test
-    fun `after a sync the button still starts the update by hand`() = runTest {
-        val rig = Rig(this, pushedBefore(2.5))
+    fun `a sync leaves fresh data alone, and without a download address sends none`() = runTest {
+        for ((record, origin) in listOf(pushedBefore(0.9) to "assist.example.org", AssistRecord() to null)) {
+            val rig = Rig(this, record)
+            rig.server.origin = origin
+            rig.manager.syncNow()
+            advanceUntilIdle()
+            assertEquals(SyncOutcome.Kind.COMPLETE, rig.manager.state.value.lastOutcome?.kind)
+            assertEquals(1, rig.transports.size)
+            assertEquals(0, rig.server.downloads)
+            assertEquals(record, rig.manager.assist.value)
+            assertNull(rig.manager.assistLog())
+        }
+    }
+
+    @Test
+    fun `a sync that does not complete starts no update`() = runTest {
+        val rig = Rig(this)
+        rig.heldElsewhere = true
         rig.manager.syncNow()
         advanceUntilIdle()
+        assertEquals(SyncOutcome.Kind.NOT_CONNECTED, rig.manager.state.value.lastOutcome?.kind)
+        assertEquals(0, rig.server.downloads)
+    }
+
+    @Test
+    fun `a failed download or a GPS in use leaves the sync complete, and the next sync tries again`() = runTest {
+        val rig = Rig(this)
+        rig.server.failure = java.net.UnknownHostException("no internet")
+        rig.manager.syncNow()
+        advanceUntilIdle()
+        assertEquals(SyncOutcome.Kind.COMPLETE, rig.manager.state.value.lastOutcome?.kind)
+        assertEquals(AssistAttempt.DOWNLOAD_FAILED, rig.manager.assist.value?.lastAttempt?.outcome)
+        assertEquals(1, rig.transports.size, "the watch is not contacted again")
+        advanceTimeBy(86_400_000L)
+        assertEquals(1, rig.transports.size, "and nothing retries by itself")
+
+        rig.server.failure = null
+        rig.transfer.gpsState = 2
+        rig.manager.syncNow()
+        advanceUntilIdle()
+        assertEquals(SyncOutcome.Kind.COMPLETE, rig.manager.state.value.lastOutcome?.kind)
+        assertEquals("GPS_IN_USE", rig.manager.assist.value?.lastAttempt?.outcome)
+        assertTrue("d101" !in rig.transfer.keys)
+
+        rig.transfer.gpsState = 0
+        rig.manager.syncNow()
+        advanceUntilIdle()
+        assertEquals(AssistAttempt.SUCCESS, rig.manager.assist.value?.lastAttempt?.outcome)
+    }
+
+    @Test
+    fun `stop during the update after a sync keeps the sync's outcome`() = runTest {
+        val rig = Rig(this)
+        rig.transfer.prn = 1
+        backgroundScope.launchCollect(rig.manager) { state ->
+            val phase = state.phase
+            if (phase is WatchPhase.UpdatingAssist && phase.acknowledged == 2) rig.manager.stop()
+        }
+        rig.manager.syncNow()
+        advanceUntilIdle()
+        assertEquals(SyncOutcome.Kind.COMPLETE, rig.manager.state.value.lastOutcome?.kind)
+        assertEquals(AssistAttempt.STOPPED, rig.manager.assist.value?.lastAttempt?.outcome)
+        assertEquals(WatchPhase.Idle, rig.manager.state.value.phase)
+    }
+
+    @Test
+    fun `the button still starts an update by hand, whatever the GPS state`() = runTest {
+        val rig = Rig(this, pushedBefore(2.5))
+        rig.transfer.gpsState = 2
         rig.manager.updateAssistData()
         advanceUntilIdle()
 
-        assertEquals(2, rig.transports.size, "the sync's connection, then the push's own")
-        assertEquals(0, rig.transports[1].framedWrites(), "no sync request on the push's connection")
-        assertEquals(SyncOutcome.Kind.COMPLETE, rig.manager.state.value.lastOutcome?.kind, "the sync keeps its outcome")
+        assertEquals(1, rig.transports.size)
         val record = rig.manager.assist.value!!
         assertEquals(AssistAttempt.SUCCESS, record.lastAttempt?.outcome)
         assertEquals(true, record.lastAttempt?.manual)
@@ -267,6 +343,7 @@ class WatchSyncManagerAssistTest {
     @Test
     fun `stop ends an update part-way through the file, and the end is never sent`() = runTest {
         val rig = Rig(this)
+        rig.transfer.prn = 1
         backgroundScope.launchCollect(rig.manager) { state ->
             val phase = state.phase
             if (phase is WatchPhase.UpdatingAssist && phase.acknowledged == 2) rig.manager.stop()

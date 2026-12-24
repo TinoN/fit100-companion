@@ -109,7 +109,7 @@ class SessionEditUiTest {
         openActivities()
         compose.snapshot("edit-activities-list")
         compose.onNodeWithTag("activity-$syncedId")
-            .assert(SemanticsMatcher("long press named") { it.config.getOrNull(SemanticsActions.OnLongClick)?.label == "Rename or delete" })
+            .assert(SemanticsMatcher("long press named") { it.config.getOrNull(SemanticsActions.OnLongClick)?.label == "Select, rename or delete" })
         compose.onNodeWithTag("activity-$syncedId").performTouchInput { longClick() }
         compose.onNodeWithTag("session-actions").assertIsDisplayed()
         compose.onNode(hasText("Outdoor run") and hasAnyAncestor(hasTestTag("session-actions"))).assertIsDisplayed()

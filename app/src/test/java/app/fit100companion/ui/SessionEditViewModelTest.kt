@@ -10,7 +10,7 @@ import app.fit100companion.export.ExportFormat
 import app.fit100companion.export.SessionExporter
 import app.fit100companion.model.SampleSessions
 import app.fit100companion.sample.SampleData
-import app.fit100companion.ui.activities.ActivitiesViewModel
+import app.fit100companion.testActivitiesViewModel
 import app.fit100companion.ui.analysis.AnalysisUiState
 import app.fit100companion.ui.analysis.AnalysisViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -60,7 +60,7 @@ class SessionEditViewModelTest {
 
     @Test
     fun `renaming in the list changes the session and the list follows`() = runTest {
-        val vm = ActivitiesViewModel(data, TestClock, FakeImport())
+        val vm = testActivitiesViewModel(data, TestClock, FakeImport())
         backgroundScope.launchCollect(vm.state)
         assertTrue(vm.canEdit(run.id))
         vm.rename(run.id, "  Sunday long run ")
@@ -75,7 +75,7 @@ class SessionEditViewModelTest {
 
     @Test
     fun `deleting in the list removes the session at once and leaves the others`() = runTest {
-        val vm = ActivitiesViewModel(data, TestClock, FakeImport())
+        val vm = testActivitiesViewModel(data, TestClock, FakeImport())
         backgroundScope.launchCollect(vm.state)
         vm.delete(run.id)
         val after = vm.state.filterNotNull().first { it.totalCount == 1 }

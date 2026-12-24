@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Fit100 Companion</string>
 
     <!-- Navigation -->
@@ -431,7 +431,7 @@
     <string name="assist_attempt_unfinished">the app was closed during it</string>
     <string name="assist_attempt_gps_in_use">the watch\'s GPS was in use, maybe for a workout</string>
     <string name="assist_attempt_watch">the watch ended it (%1$s)</string>
-    <string name="assist_manual_note">Updates run only when you tap the button above, never during or after a sync, so you are there for the few minutes the transfer takes. The watch tells you when its GPS data runs low.</string>
+    <string name="assist_manual_note">After a sync, the app also sends fresh data when the last update is a day old or older, or when none was sent yet. A failed update leaves the sync as it was and is tried again after the next one. The watch tells you when its GPS data runs low.</string>
     <string name="assist_source_note">Where this data comes from: satellite orbit predictions from Rx Networks\' StarCourse service, a commercial service, downloaded over the path that IDO (the maker of the watch\'s software) publishes in its own open-source SDK on GitHub. This app does not include, host or pass on that address; it is used only when set up here, by choice. This is not an official free source, and it may change or stop working at any time. Only these files are downloaded; nothing about you or your watch leaves the phone.</string>
     <string name="assist_source_title">Data source</string>
     <string name="assist_source_missing">GPS assist data needs a data source first: the web address the prediction files are downloaded from. The app comes without one. It can be read from IDO\'s own public SDK on GitHub with one tap, or entered by hand.</string>
@@ -445,12 +445,12 @@
     <string name="assist_source_saved_sdk">Address read from IDO\'s SDK and saved.</string>
     <string name="assist_source_saved_manual">Address saved.</string>
     <string name="assist_source_unreachable">GitHub could not be reached, so the address was not read. Check the internet connection and try again, or enter the address by hand.</string>
-    <string name="assist_source_http">GitHub answered with HTTP %1$d instead of IDO\'s SDK file, so the address was not read. Try again later, or enter the address by hand.</string>
+    <string name="assist_source_http" tools:ignore="PluralsCandidate">GitHub answered with HTTP %1$d instead of IDO\'s SDK file, so the address was not read. Try again later, or enter the address by hand.</string>
     <string name="assist_source_unexpected">IDO\'s SDK file was downloaded, but it no longer contains the expected download address (getIcoeEPOUrl). Nothing was changed. Enter the address by hand, or try again later.</string>
     <string name="assist_source_invalid">That is not a usable download address: it must start with https:// (or http://) and end with a slash. Nothing was changed.</string>
     <string name="assist_source_kept">The saved address stays in use.</string>
     <string name="assist_confirm_title">Send GPS assist data to your watch?</string>
-    <string name="assist_confirm_body">The app downloads four small files (about 70 KB), connects to your watch and sends them in about 290 small pieces, each one only after the watch confirmed the one before. This takes about five minutes: keep the phone near the watch. You can stop it at any time. In the unlikely case that the watch hangs, put it on its charger: that restarts it, and nothing is lost.</string>
+    <string name="assist_confirm_body">The app downloads four small files (about 70 KB), connects to your watch and sends them. This takes a few seconds once connected: keep the phone near the watch. You can stop it at any time. In the unlikely case that the watch hangs, put it on its charger: that restarts it, and nothing is lost.</string>
     <string name="assist_confirm_run">Send now</string>
     <string name="profile_daily_sync_title">Sync every day</string>
     <string name="profile_daily_sync_body">Once a day, when your watch is in reach, the app runs the same gentle sync as Sync now in the background, so nothing ages out of the watch\'s few days of memory. If no sync worked for two days, a notification reminds you. Off until you turn it on.</string>

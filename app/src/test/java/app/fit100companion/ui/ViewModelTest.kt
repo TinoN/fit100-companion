@@ -10,7 +10,7 @@ import app.fit100companion.export.ExportFormat
 import app.fit100companion.export.SessionExporter
 import app.fit100companion.insights.DateFilter
 import app.fit100companion.model.SportKind
-import app.fit100companion.ui.activities.ActivitiesViewModel
+import app.fit100companion.testActivitiesViewModel
 import app.fit100companion.ui.analysis.AnalysisUiState
 import app.fit100companion.ui.analysis.AnalysisViewModel
 import app.fit100companion.ui.home.HomeViewModel
@@ -55,7 +55,7 @@ class ViewModelTest {
 
     @Test
     fun `activity filters update the list and the summary`() = runTest {
-        val vm = ActivitiesViewModel(data, TestClock, FakeImport())
+        val vm = testActivitiesViewModel(data, TestClock, FakeImport())
         backgroundScope.launchCollect(vm.state)
         val all = vm.state.filterNotNull().first()
         vm.toggleSport(SportKind.OUTDOOR_RUNNING)
@@ -71,7 +71,7 @@ class ViewModelTest {
 
     @Test
     fun `the Today date filter keeps only today's sessions`() = runTest {
-        val vm = ActivitiesViewModel(data, TestClock, FakeImport())
+        val vm = testActivitiesViewModel(data, TestClock, FakeImport())
         backgroundScope.launchCollect(vm.state)
         vm.setDates(DateFilter.Today)
         val today = vm.state.filterNotNull().first { it.filter.dates == DateFilter.Today }

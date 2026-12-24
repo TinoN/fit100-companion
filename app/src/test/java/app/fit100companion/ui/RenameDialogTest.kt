@@ -16,7 +16,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import app.fit100companion.TestClock
 import app.fit100companion.model.SessionOverview
-import app.fit100companion.ui.activities.ActivitiesViewModel
+import app.fit100companion.testActivitiesViewModel
 import app.fit100companion.ui.components.SessionEdit
 import app.fit100companion.ui.components.SessionEditing
 import app.fit100companion.ui.theme.Fit100CompanionTheme
@@ -64,7 +64,7 @@ class RenameDialogTest {
         renaming = overview(id)
         val container = fixture.container()
         // The activity list's own view model, as the list's long press uses it.
-        val list = ActivitiesViewModel(container.data, TestClock, container.imports)
+        val list = testActivitiesViewModel(container.data, TestClock, container.imports)
         compose.setContent {
             Fit100CompanionTheme(darkTheme = dark) {
                 val session = renaming

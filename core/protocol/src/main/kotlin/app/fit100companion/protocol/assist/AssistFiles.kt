@@ -4,7 +4,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 
 /**
- * GPS assist data for the Fit100 M (`fit100-companion-agps/report.md`, sections 2 and 7).
+ * GPS assist data for the Fit100 M (`docs/fit100-protocol.md`, section 3.5).
  *
  * The watch reports IDO's GNSS platform 3 ("ICOE"), and for that platform IDO's own SDK feeds it
  * four 3-day orbit prediction files (`.pgl`, one per constellation) from Rx Networks' StarCourse

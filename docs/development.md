@@ -136,7 +136,7 @@ Done since, without the watch:
   The same import also reads a single session's JSON archive.
 - **Meditation timer**, the Meditate tab: a settable main sit (Vipassana, from 1 minute to 4 hours), and Metta after it when the user turns it on (off by default, 10 minutes, settable); the last setup is remembered.
   After Start, a settle moment (8 s by default, settable up to a minute) leads to the start gong; without Metta the end gong closes the sit, with Metta a gong in between ends Vipassana and begins Metta.
-  The gong is a short, clean singing-bowl tone of 2.8 s that the app's own script synthesizes (`tools/make_gong.py`, see `ASSET-LICENSES.md`), played softly at the phone's alarm volume so it sounds also when the phone is silent.
+  The gong is a bell of 3.5 s in one of two tones, Bright or an octave lower (Deep), chosen on the same screen, where a tap sounds it (see `ASSET-LICENSES.md`); it is played softly at the phone's alarm volume so it sounds also when the phone is silent.
   Every gong is due at a fixed moment after Start on a clock that runs while the phone sleeps; a foreground service with a quiet countdown notification and an "End sit" action keeps the processor awake, so the gongs sound on time with the screen off or the app left.
   While the sit runs, the screen stays on and calm, without the tabs, and Do Not Disturb is on once the user has given the app access to it; afterwards the phone is as it was.
   With "Record heart rate" (off on a new phone) and the watch's heart rate broadcast on, the sit records the live heart rate from the start gong to the end over its own connection, as the live heart rate screen does, never while a sync runs; without the watch the timer runs as usual.

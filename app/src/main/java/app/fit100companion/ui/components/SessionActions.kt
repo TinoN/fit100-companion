@@ -68,6 +68,8 @@ fun SessionEditing(
     onEdit: (SessionEdit?) -> Unit,
     onRename: (String?) -> Unit,
     onDelete: () -> Unit,
+    /** Offers "Select" among the actions, where the screen has a selection mode. */
+    onSelect: (() -> Unit)? = null,
 ) {
     when (edit) {
         SessionEdit.ACTIONS -> SessionActionsSheet(
@@ -76,6 +78,12 @@ fun SessionEditing(
             onRename = { onEdit(SessionEdit.RENAME) },
             onDelete = { onEdit(SessionEdit.DELETE) },
             onDismiss = { onEdit(null) },
+            onSelect = onSelect?.let { select ->
+                {
+                    onEdit(null)
+                    select()
+                }
+            },
         )
         SessionEdit.RENAME -> RenameSessionDialog(
             session,
@@ -99,7 +107,14 @@ fun SessionEditing(
 /** What the user can do with one session from the activity list. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SessionActionsSheet(session: SessionOverview, today: LocalDate, onRename: () -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) {
+private fun SessionActionsSheet(
+    session: SessionOverview,
+    today: LocalDate,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit,
+    onSelect: (() -> Unit)?,
+) {
     ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag("session-actions")) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             Row(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -117,6 +132,7 @@ private fun SessionActionsSheet(session: SessionOverview, today: LocalDate, onRe
                 }
             }
             HorizontalDivider(Modifier.padding(bottom = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            if (onSelect != null) SheetAction(AppIcons.Check, stringResource(R.string.session_select), onSelect, Modifier.testTag("action-select"))
             SheetAction(AppIcons.Edit, stringResource(R.string.session_rename), onRename, Modifier.testTag("action-rename"))
             SheetAction(
                 AppIcons.Delete,

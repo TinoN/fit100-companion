@@ -3,7 +3,6 @@ package app.fit100companion.meditation
 import android.app.Application
 import android.media.AudioManager
 import android.media.MediaPlayer
-import android.media.VolumeShaper
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Before
@@ -18,13 +17,9 @@ import org.robolectric.shadows.ShadowMediaPlayer.MediaInfo
 import org.robolectric.shadows.util.DataSource
 import java.io.IOException
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-/**
- * The gong against the real framework classes: Android refuses a volume curve of more than 16
- * points outright, and that once made every gong fail without a sound.
- */
+/** The gong against the real framework classes. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class AndroidGongPlayerTest {
@@ -37,8 +32,8 @@ class AndroidGongPlayerTest {
         ShadowMediaPlayer.addMediaInfo(DataSource.toDataSource(RECORDING), MediaInfo(AndroidGongPlayer.RECORDING_MILLIS.toInt(), 0))
     }
 
-    private fun gong(load: (MediaPlayer) -> Unit = { it.setDataSource(RECORDING) }) =
-        AndroidGongPlayer(context, newPlayer = { MediaPlayer().also { players += it } }, load = load)
+    private fun gong(tone: () -> GongTone = { GongTone.BRIGHT }, load: (MediaPlayer, GongTone) -> Unit = { mp, _ -> mp.setDataSource(RECORDING) }) =
+        AndroidGongPlayer(context, tone, newPlayer = { MediaPlayer().also { players += it } }, load = load)
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
@@ -47,26 +42,31 @@ class AndroidGongPlayerTest {
     private fun errors() = ShadowLog.getLogsForTag(AndroidGongPlayer.TAG).filter { it.type >= android.util.Log.WARN }
 
     @Test
-    fun `the fade curve is accepted by the real VolumeShaper, within its 16 points`() {
-        val curve = AndroidGongPlayer.fadeCurve(AndroidGongPlayer.RECORDING_MILLIS)
-        assertTrue(curve.times.size <= FRAMEWORK_MAX_POINTS, "${curve.times.size} points")
-        assertEquals(0f, curve.times.first())
-        assertEquals(1f, curve.times.last())
-        assertEquals(0f, curve.volumes.first())
-        assertEquals(0f, curve.volumes.last())
-        assertTrue(curve.volumes.max() > 0.5f, "the gong is not played silently")
+    fun `the recording is played as it is, at a moderate level and never louder than recorded`() {
+        val level = AndroidGongPlayer.level()
+        assertEquals(listOf(AndroidGongPlayer.GAIN, AndroidGongPlayer.GAIN), level.volumes.toList(), "no fade of its own")
+        assertEquals(AndroidGongPlayer.RECORDING_MILLIS, level.duration)
+        assertTrue(AndroidGongPlayer.GAIN <= 1f)
     }
 
     @Test
-    fun `the framework takes 16 points and refuses a 17th, as it refused the 50 the gong once sent`() {
-        fun curveOf(points: Int) = VolumeShaper.Configuration.Builder()
-            .setDuration(12_800)
-            .setCurve(FloatArray(points) { it / (points - 1f) }, FloatArray(points) { 0.5f })
-            .build()
-        assertEquals(FRAMEWORK_MAX_POINTS, curveOf(FRAMEWORK_MAX_POINTS).times.size)
-        assertFailsWith<IllegalArgumentException> { curveOf(FRAMEWORK_MAX_POINTS + 1) }
-        assertFailsWith<IllegalArgumentException> { curveOf(50) }
-        assertEquals(FRAMEWORK_MAX_POINTS, GongEnvelope.MAX_CURVE_POINTS)
+    fun `a tone picked since the last strike is loaded in its place`() {
+        var chosen = GongTone.BRIGHT
+        val loads = mutableListOf<GongTone>()
+        val gong = gong(tone = { chosen }) { mp, tone ->
+            loads += tone
+            mp.setDataSource(RECORDING)
+        }
+        gong.play(Gong.START)
+        idle()
+        gong.play(Gong.START)
+        chosen = GongTone.DEEP
+        gong.play(Gong.START)
+        idle()
+        assertEquals(listOf(GongTone.BRIGHT, GongTone.DEEP), loads)
+        assertEquals(ShadowMediaPlayer.State.END, shadowOf(players.first()).state)
+        assertEquals(ShadowMediaPlayer.State.STARTED, ringing)
+        assertEquals(emptyList(), errors())
     }
 
     @Test
@@ -115,7 +115,7 @@ class AndroidGongPlayerTest {
     @Test
     fun `a gong that cannot load is logged, and a later gong tries again`() {
         var fail = true
-        val gong = gong { mp -> if (fail) throw IOException("no recording") else mp.setDataSource(RECORDING) }
+        val gong = gong { mp, _ -> if (fail) throw IOException("no recording") else mp.setDataSource(RECORDING) }
         gong.prepare()
         gong.play(Gong.START)
         val logged = errors()
@@ -164,8 +164,5 @@ class AndroidGongPlayerTest {
 
     private companion object {
         const val RECORDING = "gong-test-recording"
-
-        /** `VolumeShaper.Configuration.MAXIMUM_CURVE_POINTS`, which the SDK does not expose. */
-        const val FRAMEWORK_MAX_POINTS = 16
     }
 }

@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.fit100companion.data.MeditationPreferences
 import app.fit100companion.data.MeditationSettings
+import app.fit100companion.meditation.Gong
+import app.fit100companion.meditation.GongPlayer
+import app.fit100companion.meditation.GongTone
 import app.fit100companion.meditation.MeditationPlan
 import app.fit100companion.meditation.MeditationSits
 import app.fit100companion.meditation.MeditationStatistics
@@ -38,6 +41,8 @@ class MeditationViewModel(
     private val quietAccess: QuietAccess?,
     /** Whether a watch is paired, so its heart rate can be recorded. */
     watchPaired: Flow<Boolean>,
+    /** Sounds a tone when the user picks it, apart from the gongs of a sit. */
+    private val preview: GongPlayer,
     clock: Clock,
     firstDayOfWeek: DayOfWeek,
 ) : ViewModel() {
@@ -88,8 +93,21 @@ class MeditationViewModel(
 
     fun setQuiet(on: Boolean) = edit { it.copy(quiet = on) }
 
+    /** Keeps [tone] for the gongs and sounds it once. */
+    fun chooseTone(tone: GongTone) {
+        edit { it.copy(tone = tone) }
+        preview.play(Gong.START)
+    }
+
+    /** Lets a tone that is being tried out fade away, as when the user leaves the tab. */
+    fun quietPreview() = preview.silence()
+
+    override fun onCleared() = preview.release()
+
     /** Starts a sit as set up; the heart rate only with a paired watch. */
     fun start() {
+        // A tone still being tried out must not ring into the sit.
+        preview.release()
         val prefs = preferences.value
         sits.start(prefs.plan, prefs.options.copy(recordHeartRate = prefs.recordHeartRate && watchPaired.value))
     }

@@ -2,7 +2,7 @@
 <!-- Renaming and deleting activities, and the shared loading and empty states. -->
 <resources>
     <string name="session_more">More options</string>
-    <string name="session_actions">Rename or delete</string>
+    <string name="session_actions">Select, rename or delete</string>
     <string name="session_rename">Rename</string>
     <string name="session_delete">Delete</string>
 
@@ -16,6 +16,33 @@
     <string name="delete_body_imported">“%1$s” is removed from this phone. You can import its file again to bring it back.</string>
     <string name="delete_confirm">Delete</string>
     <string name="session_edit_failed">Could not change the activity: %1$s</string>
+
+    <string name="session_select">Select</string>
+    <plurals name="selection_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="selection_leave">Leave selection</string>
+    <string name="selection_clear">Clear</string>
+    <string name="selection_share">Share</string>
+    <string name="selection_chooser">Share activities</string>
+    <plurals name="selection_preparing">
+        <item quantity="one">Preparing %2$d of %1$d file…</item>
+        <item quantity="other">Preparing %2$d of %1$d files…</item>
+    </plurals>
+    <plurals name="selection_unavailable_title">
+        <item quantity="one">%1$d activity has no .%2$s file</item>
+        <item quantity="other">%1$d activities have no .%2$s file</item>
+    </plurals>
+    <string name="selection_reason_meditation">%1$s: meditations are not exported as files</string>
+    <string name="selection_reason_no_route">%1$s: no route, which GPX needs</string>
+    <string name="selection_reason_gone">%1$s: no longer on this phone</string>
+    <plurals name="selection_send_rest">
+        <item quantity="one">Share the other one</item>
+        <item quantity="other">Share the other %1$d</item>
+    </plurals>
+    <string name="selection_ok">OK</string>
+    <string name="selection_failed">Could not prepare the files: %1$s</string>
 
     <string name="dialog_cancel">Cancel</string>
     <string name="loading">Loading</string>

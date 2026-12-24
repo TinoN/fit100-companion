@@ -20,27 +20,30 @@ object Pacing {
     /** Longest wait for the answer to the start of a file transfer (Hub's schema: 10 s). */
     val ASSIST_START_ANSWER: Duration = 10.seconds
 
-    /** Longest wait for the answer to the PRN request of a file transfer (Hub's schema: 4 s). */
+    /** Longest wait for the answer to the connection mode or PRN request of a file transfer (Hub's schema: 4 s). */
     val ASSIST_ANSWER: Duration = 4.seconds
 
-    /** Longest wait for the watch's notice after one piece of a file transfer. */
+    /** Longest wait for the watch's notice after a batch of pieces of a file transfer. */
     val ASSIST_NOTICE: Duration = 5.seconds
 
     /** Longest wait for the answer to the end of a file transfer; the watch may first write the file away. */
     val ASSIST_END_ANSWER: Duration = 10.seconds
 
-    /**
-     * Longest a GPS assist push may keep the link busy. One piece every [ASSIST_PAUSE] after the
-     * notice before it: about 290 pieces for the four-file EPO.DAT, so about four to five minutes.
-     */
-    val ASSIST_BUDGET: Duration = 10.minutes
+    /** Longest wait for the watch's event after an accepted end (in the official app's push it came 0.8 s later). */
+    val ASSIST_EVENT: Duration = 3.seconds
 
     /**
-     * Quiet time between the end of one step of a GPS assist push (an answer, a write) and its next
-     * write. The push keeps the pause it was built with until it is moved to the fast file
-     * transfer of its own; the sync's [PAUSE] does not apply to it.
+     * Longest a GPS assist push may keep the link busy. The fast transfer takes seconds (the
+     * official app: 6.5 s for the same file); even one notice per piece stays within this, which is
+     * half the official app's own limit.
      */
-    val ASSIST_PAUSE: Duration = 750.milliseconds
+    val ASSIST_BUDGET: Duration = 60.seconds
+
+    /**
+     * Quiet time before each command of a GPS assist push, as the official app leaves between its
+     * own (about 150 ms). The pieces themselves are not paced: see [WatchSession.pushAssistFile].
+     */
+    val ASSIST_PAUSE: Duration = 150.milliseconds
 
     /**
      * Quiet time between the end of one step of the sync (an answer, a silence, a write) and the

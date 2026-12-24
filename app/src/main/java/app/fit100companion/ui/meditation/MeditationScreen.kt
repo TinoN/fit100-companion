@@ -38,6 +38,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -81,6 +84,7 @@ import app.fit100companion.heartrate.LiveHeartRateState
 import app.fit100companion.heartrate.LiveStatus
 import app.fit100companion.insights.MetricFormatter
 import app.fit100companion.meditation.AndroidGongPlayer
+import app.fit100companion.meditation.GongTone
 import app.fit100companion.meditation.MeditationPlan
 import app.fit100companion.meditation.MeditationStats
 import app.fit100companion.meditation.SitPhase
@@ -122,6 +126,7 @@ fun MeditationScreen(viewModel: MeditationViewModel, today: LocalDate, onOpenSit
         activity?.volumeControlStream = AndroidGongPlayer.STREAM
         onDispose { if (before != null) activity.volumeControlStream = before }
     }
+    DisposableEffect(viewModel) { onDispose { viewModel.quietPreview() } }
     when (val shown = sit) {
         is SitState.Running -> {
             // Looked at again with every tick, so the note goes when the user turns the volume up.
@@ -146,6 +151,7 @@ fun MeditationScreen(viewModel: MeditationViewModel, today: LocalDate, onOpenSit
             onLongerSettle = viewModel::longerSettle,
             onRecordHeartRate = viewModel::setRecordHeartRate,
             onQuiet = viewModel::setQuiet,
+            onTone = viewModel::chooseTone,
             onAllowQuiet = { viewModel.quietSettings()?.let(context::startActivity) },
             onStart = viewModel::start,
             onOpenSit = onOpenSit,
@@ -174,6 +180,7 @@ fun MeditationSetup(
     onLongerSettle: () -> Unit = {},
     onRecordHeartRate: (Boolean) -> Unit = {},
     onQuiet: (Boolean) -> Unit = {},
+    onTone: (GongTone) -> Unit = {},
     onAllowQuiet: () -> Unit = {},
     onStart: () -> Unit = {},
     onOpenSit: (String) -> Unit = {},
@@ -256,6 +263,8 @@ fun MeditationSetup(
                         modifier = Modifier.testTag("meditation-gongs"),
                     )
                 }
+                Divider()
+                ToneChoice(preferences.tone, onTone)
             }
         }
         item {
@@ -298,6 +307,25 @@ fun MeditationSetup(
             item { SectionHeader(stringResource(R.string.meditation_recent), action = stringResource(R.string.meditation_see_calendar), onAction = onOpenCalendar) }
             items(recent, key = { it.id }) { session ->
                 ActivityRowCard(session.toOverview(), today, onClick = { onOpenSit(session.id) })
+            }
+        }
+    }
+}
+
+/** Which of the two tones the gongs have; a tap picks it and sounds it, the chosen one too. */
+@Composable
+private fun ToneChoice(chosen: GongTone, onTone: (GongTone) -> Unit) {
+    Text(stringResource(R.string.meditation_tone_title), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.meditation_tone_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        GongTone.entries.forEachIndexed { index, tone ->
+            SegmentedButton(
+                selected = tone == chosen,
+                onClick = { onTone(tone) },
+                shape = SegmentedButtonDefaults.itemShape(index, GongTone.entries.size),
+                modifier = Modifier.testTag("meditation-tone-${tone.name.lowercase()}"),
+            ) {
+                Text(stringResource(if (tone == GongTone.BRIGHT) R.string.meditation_tone_bright else R.string.meditation_tone_deep))
             }
         }
     }

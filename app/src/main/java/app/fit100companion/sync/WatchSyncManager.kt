@@ -41,6 +41,9 @@ import app.fit100companion.protocol.sync.WatchSync
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -180,9 +183,9 @@ interface WatchController {
     val assist: StateFlow<AssistRecord?> get() = MutableStateFlow(null)
 
     /**
-     * The user's "update now", the only way a GPS assist update starts: fetches fresh assist files
-     * when the cached ones are old, then sends them to the watch on a connection of its own, when
-     * [AssistPolicy.manualReady] allows it. No sync ever starts, schedules or queues one.
+     * The user's "update now": fetches fresh assist files when the cached ones are old, then sends
+     * them to the watch on a connection of its own, when [AssistPolicy.manualReady] allows it. A
+     * complete sync does the same by itself when [AssistPolicy.refreshDue].
      */
     fun updateAssistData() = Unit
 
@@ -343,7 +346,7 @@ class WatchSyncManager(
         if (!AssistPolicy.manualReady(record, clock.millis())) return
         stopping = false
         mutable.update { it.copy(phase = WatchPhase.UpdatingAssist(0, 0)) }
-        job = scope.launch { runAssist(watch) }.also { started ->
+        job = scope.launch { runAssist(watch, manual = true) }.also { started ->
             started.invokeOnCompletion { if (mutable.value.phase.busy) mutable.update { it.copy(phase = WatchPhase.Idle) } }
         }
     }
@@ -381,18 +384,22 @@ class WatchSyncManager(
     }
 
     /**
-     * One assist update, started by the user: fresh files, then a connection of its own, the
+     * One assist update, started by the user ([manual]) or after a complete sync: fresh files, then a connection of its own, the
      * connect sequence, [WatchSession.pushAssistFile], disconnect. The attempt is kept before the
      * first write, so a hang or a killed app still shows that a push began; every step goes to the
      * push log.
      */
-    private suspend fun runAssist(watch: PairedWatch) {
+    private suspend fun runAssist(watch: PairedWatch, manual: Boolean) {
         val data = assistData ?: return
         val log = SyncLog(clock::millis)
-        val sync = Sync(watch, log)
+        // After a sync the screen keeps saying what the connection is for.
+        val sync = Sync(watch, log, showSteps = manual)
+        val startedBy = if (manual) "by the user" else "after a sync"
+        // The state at rest an earlier push found; the automatic one writes nothing else to a watch in another.
         val before = assistRecord.value ?: AssistRecord()
-        log.note("GPS assist: update started by the user for ${watch.name}")
-        var attempt = AssistAttempt(clock.millis(), manual = true, AssistAttempt.STARTED)
+        val idleGpsState = if (manual) null else before.lastSuccess?.idleGpsState ?: AssistTransfer.GPS_AT_REST
+        log.note("GPS assist: update started $startedBy for ${watch.name}")
+        var attempt = AssistAttempt(clock.millis(), manual, AssistAttempt.STARTED)
         var success: AssistSuccess? = null
         var pushed: CachedAssist? = null
         var result: AssistPushResult? = null
@@ -401,12 +408,14 @@ class WatchSyncManager(
                 val (file, cached) = freshFile(data, log)
                 pushed = cached
                 if (stopping) throw ExchangeAbortedException("GPS assist push")
+                // The sync's connection has just closed: give the watch time to notice.
+                if (!manual) delay(Pacing.RECONNECT_PAUSE)
                 val session = sync.connect()
                 if (stopping) throw ExchangeAbortedException("GPS assist push")
                 saveAssist((assistRecord.value ?: before).copy(lastAttempt = attempt))
                 val chunk = session.pieceSize - AssistTransfer.PIECE_HEADER
                 phase(WatchPhase.UpdatingAssist(0, (file.size + chunk - 1) / chunk))
-                val pushedResult = session.pushAssistFile(file, IcoeAssist.WATCH_FILE_NAME) { done, total ->
+                val pushedResult = session.pushAssistFile(file, IcoeAssist.WATCH_FILE_NAME, idleGpsState) { done, total ->
                     phase(WatchPhase.UpdatingAssist(done, total))
                 }
                 result = pushedResult
@@ -414,7 +423,7 @@ class WatchSyncManager(
                 if (pushedResult.succeeded) success = AssistSuccess(clock.millis(), cached.generatedAtMillis, pushedResult.gpsBefore?.gpsState)
             }
         } catch (e: CancellationException) {
-            attempt = attempt.copy(outcome = AssistAttempt.STOPPED, detail = "the app stopped it")
+            attempt = attempt.copy(outcome = AssistAttempt.STOPPED, detail = if (stopping) "stopped by the user" else "the app stopped it")
             saveAssist((assistRecord.value ?: before).copy(lastAttempt = attempt))
             throw e
         } catch (e: ExchangeAbortedException) {
@@ -443,7 +452,7 @@ class WatchSyncManager(
             }
             saveAssist(record)
             val header = listOf("Fit100 Companion GPS assist update log") + logHeader + listOfNotNull(
-                "Started: by the user",
+                "Started: $startedBy",
                 "Result: ${attempt.outcome.lowercase().replace('_', ' ')}" + (attempt.detail?.let { ", $it" } ?: ""),
                 result?.let { "Pieces: ${it.piecesSent} of ${it.piecesTotal} acknowledged, ${it.bytesSent} of ${it.fileBytes} bytes; PRN granted ${it.grantedPrn ?: "-"}; last watch error ${it.watchError ?: "-"}" },
                 result?.let { "GPS status before: ${it.gpsBefore ?: "no answer"}; after: ${it.gpsAfter ?: "no answer"}" },
@@ -474,7 +483,12 @@ class WatchSyncManager(
      * One sync's connections and log. Every connection of the sync gets a fresh [WatchSession]
      * with the sync's one [SyncLedger], so a reconnect never starts the count of what was asked over.
      */
-    private inner class Sync(private val watch: PairedWatch, val log: SyncLog) {
+    private inner class Sync(
+        private val watch: PairedWatch,
+        val log: SyncLog,
+        /** False keeps the screen's step as it is while connecting. */
+        private val showSteps: Boolean = true,
+    ) {
         private val ledger = SyncLedger()
         var info: WatchInfo? = null
             private set
@@ -492,14 +506,14 @@ class WatchSyncManager(
             }
             val opened = connector.open(transport) { step ->
                 log.note("connect: $step")
-                mutable.update { if (it.phase == WatchPhase.Stopping) it else it.copy(phase = WatchPhase.Connecting(step)) }
+                if (showSteps) phase(WatchPhase.Connecting(step))
             }
             connection = opened
             val session = WatchSession(opened.link, scope, ledger, log, timeSource).also { active = it }
             // A stop that came while this connection opened stops its session before anything is written.
             if (stopping) session.abort()
             log.note("connect: connected, MTU ${opened.mtu}, the link carries ${opened.link.maxWriteSize} bytes per write, requests are cut at ${session.pieceSize}")
-            phase(WatchPhase.Preparing)
+            if (showSteps) phase(WatchPhase.Preparing)
             log.note("handshake: start")
             val found = WatchHandshake(session, clock, Build.VERSION.SDK_INT, bindAllowed = !bindSent, preferences = phonePreferences()).run()
             if (found.bind.sent) bindSent = true
@@ -538,6 +552,7 @@ class WatchSyncManager(
         var saved = SyncSaved.NONE
         var dataHeld: Long? = null
         var history = emptyList<HistoryResult>()
+        var refreshAssist = false
         // The day of the last finished sync before this one: the stored days after it are due now.
         val lastSyncDay = settings.lastSyncMillis.value?.let { Instant.ofEpochMilli(it).atZone(clock.zone).toLocalDate() }
         log.note("sync: started for ${watch.name}")
@@ -584,7 +599,9 @@ class WatchSyncManager(
                 )
             }
             val outcome = outcomeOf(report, sync.info ?: info, saved, missed.map { it.toString() })
-            finish(outcome)
+            // Only now, with everything saved. The phase goes straight on to it, never idle in between.
+            refreshAssist = outcome.kind == SyncOutcome.Kind.COMPLETE && assistRefreshDue()
+            finish(outcome, if (refreshAssist) WatchPhase.UpdatingAssist(0, 0) else WatchPhase.Idle)
         } catch (e: CancellationException) {
             log.note("sync: cancelled")
             finish(stoppedOutcome(saved))
@@ -614,13 +631,23 @@ class WatchSyncManager(
         val outcome = mutable.value.lastOutcome
         if (outcome != null && !outcome.nothingNew) {
             try {
-                afterSync(outcome)
+                // A Stop aimed at the assist update that follows never cuts this off.
+                withContext(if (refreshAssist) NonCancellable else EmptyCoroutineContext) { afterSync(outcome) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 // The sync and its data are saved; what follows it never changes that.
             }
         }
+        // Its failures are kept with the assist record and never touch the sync's outcome; the next sync tries again.
+        if (refreshAssist) runAssist(watch, manual = false)
+    }
+
+    /** True when a complete sync also sends fresh assist data: a source is set up and the policy says due. */
+    private fun assistRefreshDue(): Boolean {
+        val data = assistData ?: return false
+        val record = assistRecord.value ?: return false
+        return data.source.origin != null && AssistPolicy.refreshDue(record, clock.millis())
     }
 
     /**
@@ -736,8 +763,8 @@ class WatchSyncManager(
         mutable.update { if (it.phase == WatchPhase.Stopping) it else it.copy(phase = phase) }
     }
 
-    private fun finish(outcome: SyncOutcome) {
-        mutable.update { it.copy(phase = WatchPhase.Idle, lastOutcome = outcome) }
+    private fun finish(outcome: SyncOutcome, next: WatchPhase = WatchPhase.Idle) {
+        mutable.update { it.copy(phase = if (next.busy && it.phase == WatchPhase.Stopping) it.phase else next, lastOutcome = outcome) }
         runCatching {
             outcomes.save(outcome)
             outcomes.finished()

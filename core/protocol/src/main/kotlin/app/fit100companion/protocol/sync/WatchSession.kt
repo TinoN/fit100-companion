@@ -229,22 +229,25 @@ class WatchSession(
     }
 
     /**
-     * Pushes the GPS assist [file] to the watch under [name] (`fit100-companion-agps/report.md`,
-     * section 1.3), on a connection of its own after the connect sequence, never after a sync round
-     * began on it, and at most once per connection. Every step is a request of its own through the
-     * gate, with its pause, events acknowledged before it, and a bounded wait for its answer:
+     * Pushes the GPS assist [file] to the watch under [name] (`docs/fit100-protocol.md`,
+     * section 3.5), on a connection of its own after the connect sequence, never after a sync round
+     * began on it, and at most once per connection. The commands are requests of their own through
+     * the gate, with a pause, events acknowledged before them, and a bounded wait for their answer;
+     * the pieces follow the watch's fast file transfer:
      *
      * 1. `02 A5`, the watch's GPS status, read only; passed over when unanswered.
      * 2. With [idleGpsState] set (the automatic push), it stops here when the GPS state is not that value.
-     * 3. The start `D1 01`, then the PRN request `D1 05 01`: one piece per acknowledgement. A watch
-     *    that grants anything but 1 gets no piece at all.
-     * 4. Each piece `D1 02 00 <bytes>` alone, and the next only after the watch's notice for it
-     *    confirmed the offset: never a burst.
-     * 5. The end `D1 03` with the byte sum, then `02 A5` again, read only.
+     * 3. The connection mode `03 35`, check then fast, the start `D1 01`, then the PRN request
+     *    `D1 05 0A`. A watch that grants no PRN from 1 to 10 gets no piece at all.
+     * 4. The pieces `D1 02 00 <bytes>` in batches of the granted PRN, written without response, each
+     *    write only after the BLE stack took the one before. After each full batch the watch's notice
+     *    must confirm the offset; after a final partial batch none comes.
+     * 5. The end `D1 03` with the byte sum, the watch's `07 40` event acknowledged when one follows,
+     *    then `02 A5` again, read only.
      *
      * Any missing or refusing answer ends the push there: nothing is resent, and the session is
      * latched. The push is bounded by [Pacing.ASSIST_BUDGET] and stops at once on [abort].
-     * [onProgress] hears the pieces acknowledged so far and their total.
+     * [onProgress] hears the pieces confirmed (the final partial batch: written) and their total.
      */
     suspend fun pushAssistFile(
         file: ByteArray,
@@ -282,41 +285,68 @@ class WatchSession(
                 return ended(AssistPushOutcome.GPS_IN_USE, "GPS state ${gpsBefore?.gpsState ?: "unknown"}, not the idle state $idleGpsState: maybe a workout runs")
             }
 
+            for (mode in listOf(AssistTransfer.CHECK_MODE, AssistTransfer.FAST_MODE)) {
+                askShort("connection mode $mode", AssistTransfer.connectionMode(mode), Pacing.ASSIST_ANSWER) {
+                    it.command == AssistTransfer.CONNECTION_COMMAND && it.key == AssistTransfer.CONNECTION_KEY
+                } ?: return ended(AssistPushOutcome.NO_MODE_ANSWER, "no answer to connection mode $mode")
+            }
+
             val start = askShort("assist start", AssistTransfer.start(file.size, name), Pacing.ASSIST_START_ANSWER) { AssistTransfer.isAnswer(it, AssistTransfer.KEY_START) }
                 ?: return ended(AssistPushOutcome.NO_START_ANSWER)
             AssistTransfer.error(start).let { if (it != 0) return ended(AssistPushOutcome.START_REFUSED, "start answer ${SyncLog.hex(start.encode())}", it) }
 
-            val prn = askShort("assist PRN", AssistTransfer.prn(AssistTransfer.ONE_PIECE_PER_NOTICE), Pacing.ASSIST_ANSWER) { AssistTransfer.isAnswer(it, AssistTransfer.KEY_PRN) }
+            val prnAnswer = askShort("assist PRN", AssistTransfer.prn(AssistTransfer.PREFERRED_PRN), Pacing.ASSIST_ANSWER) { AssistTransfer.isAnswer(it, AssistTransfer.KEY_PRN) }
                 ?: return ended(AssistPushOutcome.PRN_FAILED, "no answer to the PRN request")
-            AssistTransfer.error(prn).let { if (it != 0) return ended(AssistPushOutcome.PRN_FAILED, "PRN answer ${SyncLog.hex(prn.encode())}", it) }
-            grantedPrn = AssistTransfer.grantedPrn(prn)
-            if (grantedPrn != AssistTransfer.ONE_PIECE_PER_NOTICE) {
-                return ended(AssistPushOutcome.PRN_NOT_ONE, "the watch granted PRN ${grantedPrn ?: "none"}; this app sends one piece per acknowledgement only")
-            }
-            log?.note("assist push: $total piece(s) of up to $chunk bytes, each after the notice for the one before")
+            AssistTransfer.error(prnAnswer).let { if (it != 0) return ended(AssistPushOutcome.PRN_FAILED, "PRN answer ${SyncLog.hex(prnAnswer.encode())}", it) }
+            grantedPrn = AssistTransfer.grantedPrn(prnAnswer)
+            val prn = grantedPrn?.takeIf { it in AssistTransfer.ACCEPTED_PRN }
+                ?: return ended(AssistPushOutcome.PRN_UNUSABLE, "the watch granted PRN ${grantedPrn ?: "none"}; this app follows ${AssistTransfer.ACCEPTED_PRN.first} to ${AssistTransfer.ACCEPTED_PRN.last} only")
+            log?.note("assist push: $total piece(s) of up to $chunk bytes, in batches of $prn, one notice after each full batch")
 
-            for (index in 0 until total) {
+            var first = 0
+            while (first < total) {
                 if (started.elapsedNow() > Pacing.ASSIST_BUDGET) return ended(AssistPushOutcome.TOO_SLOW, "longer than ${Pacing.ASSIST_BUDGET}")
-                val bytes = file.copyOfRange(index * chunk, minOf(file.size, (index + 1) * chunk))
-                val answer = askShort("assist piece ${index + 1}/$total", AssistTransfer.piece(bytes), Pacing.ASSIST_NOTICE) { AssistTransfer.isAnswer(it, AssistTransfer.KEY_PIECE) }
-                    ?: return ended(AssistPushOutcome.NO_NOTICE, "no notice for piece ${index + 1}")
-                val notice = AssistTransfer.notice(answer)
-                if (notice == null || !notice.confirms(sent + bytes.size)) {
-                    return ended(AssistPushOutcome.NOTICE_REFUSED, "notice ${SyncLog.hex(answer.encode())} after ${sent + bytes.size} byte(s)", notice?.error ?: AssistTransfer.error(answer))
+                val count = minOf(prn, total - first)
+                val batch = (first until first + count).map { file.copyOfRange(it * chunk, minOf(file.size, (it + 1) * chunk)) }
+                val reached = sent + batch.sumOf { it.size }
+                val label = "assist pieces ${first + 1}-${first + count}/$total"
+                if (first == 0) awaitTurn(label, Pacing.ASSIST_PAUSE, acknowledge = true) else awaitBatchTurn(label)
+                val packets = batch.map { AssistTransfer.piece(it).encode() }
+                log?.note("> $label")
+                if (count < prn) {
+                    // The watch sends no notice after a partial batch; the end's sum vouches for it.
+                    transact(label, packets) { }
+                } else {
+                    val answer = transact(label, packets) { box ->
+                        awaitShort(label, box, Pacing.ASSIST_NOTICE) { AssistTransfer.isAnswer(it, AssistTransfer.KEY_PIECE) }
+                    } ?: return ended(AssistPushOutcome.NO_NOTICE, "no notice after piece ${first + count}")
+                    val notice = AssistTransfer.notice(answer)
+                    if (notice == null || !notice.confirms(reached)) {
+                        return ended(AssistPushOutcome.NOTICE_REFUSED, "notice ${SyncLog.hex(answer.encode())} after $reached byte(s)", notice?.error ?: AssistTransfer.error(answer))
+                    }
+                    if (notice.offsetLe != reached) log?.note("assist push: the notice's offset reads big-endian")
                 }
-                if (notice.offsetLe != sent + bytes.size) log?.note("assist push: the notice's offset reads big-endian")
-                sent += bytes.size
-                pieces++
+                sent = reached
+                first += count
+                pieces = first
                 onProgress(pieces, total)
             }
 
-            val end = askShort("assist end", AssistTransfer.end(AssistTransfer.byteSum(file)), Pacing.ASSIST_END_ANSWER) { AssistTransfer.isAnswer(it, AssistTransfer.KEY_END) }
+            val end = askShort("assist end", AssistTransfer.end(AssistTransfer.byteSum(file)), Pacing.ASSIST_END_ANSWER, Duration.ZERO) { AssistTransfer.isAnswer(it, AssistTransfer.KEY_END) }
                 ?: return ended(AssistPushOutcome.NO_END_ANSWER)
             AssistTransfer.error(end).let { if (it != 0) return ended(AssistPushOutcome.END_REFUSED, "end answer ${SyncLog.hex(end.encode())}", it) }
 
-            val gpsAfter = askShort("GPS status", AssistTransfer.GPS_STATUS, Pacing.SHORT_ANSWER) { it.command == 0x02 && it.key == 0xA5 }
-                ?.let(AssistTransfer.GpsStatus::of)
-            log?.note("assist push: GPS status after: ${gpsAfter ?: "no answer"}")
+            // The watch has the file. What follows only rounds the push off and cannot undo that.
+            var gpsAfter: AssistTransfer.GpsStatus? = null
+            try {
+                // The official app acknowledges the watch's event that follows the end; so the next step waits for it.
+                withTimeoutOrNull(Pacing.ASSIST_EVENT) { while (!pendingEvent()) eventArrived.receive() }
+                gpsAfter = askShort("GPS status", AssistTransfer.GPS_STATUS, Pacing.SHORT_ANSWER) { it.command == 0x02 && it.key == 0xA5 }
+                    ?.let(AssistTransfer.GpsStatus::of)
+                log?.note("assist push: GPS status after: ${gpsAfter ?: "no answer"}")
+            } catch (e: ExchangeFailedException) {
+                log?.note("assist push: after the accepted end: ${e.message}")
+            }
             return ended(AssistPushOutcome.SUCCESS, gpsAfter = gpsAfter, watchError = 0)
         } catch (e: LinkLostException) {
             return ended(AssistPushOutcome.LINK_LOST, e.message)
@@ -326,31 +356,52 @@ class WatchSession(
     }
 
     /**
-     * Writes one short [packet] as a step of its own ([Pacing.ASSIST_PAUSE], events acknowledged first, never
-     * into the watch's stream) and waits up to [answerTime] for the packet [isAnswer] accepts.
-     * Null when none came: nothing is resent.
+     * Writes one short [packet] as a step of its own ([quiet] after the step before, events
+     * acknowledged first, never into the watch's stream) and waits up to [answerTime] for the
+     * packet [isAnswer] accepts. Null when none came: nothing is resent.
      */
-    private suspend fun askShort(label: String, packet: ShortPacket, answerTime: Duration, isAnswer: (ShortPacket) -> Boolean): ShortPacket? {
-        awaitTurn(label, Pacing.ASSIST_PAUSE, acknowledge = true)
+    private suspend fun askShort(
+        label: String,
+        packet: ShortPacket,
+        answerTime: Duration,
+        quiet: Duration = Pacing.ASSIST_PAUSE,
+        isAnswer: (ShortPacket) -> Boolean,
+    ): ShortPacket? {
+        if (quiet.isPositive()) awaitTurn(label, quiet, acknowledge = true) else awaitBatchTurn(label)
         log?.note("> $label: ${SyncLog.describe(packet)}")
-        return transact(label, listOf(packet.encode())) { box ->
-            val deadline = timeSource.markNow() + answerTime
-            var answer: ShortPacket? = null
-            while (answer == null) {
-                val remaining = -deadline.elapsedNow()
-                if (!remaining.isPositive()) break
-                val message = receive(label, box, remaining) ?: break
-                if (message is WatchMessage.Packet && isAnswer(message.packet)) {
-                    log?.decoded(message, "answer")
-                    answer = message.packet
-                } else {
-                    log?.decoded(message, "not the answer")
-                }
-            }
-            answer ?: null.also { log?.note("~ $label: no answer within $answerTime") }
-        }
+        return transact(label, listOf(packet.encode())) { awaitShort(label, it, answerTime, isAnswer) }
     }
 
+    private suspend fun awaitShort(label: String, box: ReceiveChannel<WatchMessage>, answerTime: Duration, isAnswer: (ShortPacket) -> Boolean): ShortPacket? {
+        val deadline = timeSource.markNow() + answerTime
+        while (true) {
+            val remaining = -deadline.elapsedNow()
+            if (!remaining.isPositive()) break
+            val message = receive(label, box, remaining) ?: break
+            if (message is WatchMessage.Packet && isAnswer(message.packet)) {
+                log?.decoded(message, "answer")
+                return message.packet
+            }
+            log?.decoded(message, "not the answer")
+        }
+        log?.note("~ $label: no answer within $answerTime")
+        return null
+    }
+
+    /**
+     * The turn of a write inside a running file transfer (the next batch, the end): no pause, as
+     * the watch waits for the data, but pending events are acknowledged first and nothing is
+     * written into a frame the watch is sending.
+     */
+    private suspend fun awaitBatchTurn(label: String) {
+        ensureLinkUp(label)
+        while (pendingEvent()) {
+            val event = heldEvent ?: break
+            heldEvent = null
+            acknowledgeEvent(event)
+        }
+        awaitStreamQuiet(label, Duration.ZERO)
+    }
 
     /**
      * The complete, CRC-checked frames of the last fetch that ended without a complete answer

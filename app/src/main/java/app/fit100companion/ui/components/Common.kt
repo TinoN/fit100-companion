@@ -40,7 +40,6 @@ import app.fit100companion.model.SportKind
 import app.fit100companion.ui.sport.labelRes
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 /** The formatter for the current locale. */
@@ -168,9 +167,9 @@ fun sessionSubtitle(session: SessionOverview, today: LocalDate): String {
     return if (session.title == null) start else "${stringResource(session.sportKind.labelRes)} · $start"
 }
 
-private val shortDate = DateTimeFormatter.ofPattern("EEE d MMM")
-private val shortDateYear = DateTimeFormatter.ofPattern("d MMM yyyy")
-private val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+private val shortDate get() = uiDatePattern("EEE d MMM")
+private val shortDateYear get() = uiDatePattern("d MMM yyyy")
+private val time get() = uiTime(FormatStyle.SHORT)
 
 /** "Sat 14 Nov · 07:30" this year, "14 Nov 2025 · 07:30" before. */
 fun formatSessionStart(start: LocalDateTime, today: LocalDate): String {

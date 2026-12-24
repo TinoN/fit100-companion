@@ -3,12 +3,13 @@ package app.fit100companion.protocol.assist
 import app.fit100companion.protocol.frame.ShortPacket
 
 /**
- * The watch's file transfer, used for the GPS assist file (`fit100-companion-agps/report.md`,
- * section 1.3, from Decathlon Hub's own implementation for this watch family and IDO's SDK). Every
+ * The watch's file transfer, used for the GPS assist file (`docs/fit100-protocol.md`,
+ * section 3.5, from Decathlon Hub's own implementation for this watch family and IDO's SDK). Every
  * request goes to `0x0AF6`, every answer comes as a short packet on `0x0AF7`; integers are
  * little-endian.
  *
  * ```
+ * 03 35 <mode>, 9 zero bytes                                         connection mode, check (0) then fast (1): answer 03 35 ...
  * D1 01 <type> <size u32> <compression> <name, 12 bytes zero-padded>   start      answer D1 01 <err>
  * D1 05 <prn>                                                         PRN        answer D1 05 <err> <prn>
  * D1 02 00 <bytes>                                                    one piece  the watch's notice after every
@@ -16,8 +17,10 @@ import app.fit100companion.protocol.frame.ShortPacket
  * D1 03 <sum u32>                                                     end        answer D1 03 <err>
  * ```
  *
- * The sum of the end is the unsigned sum of every byte of the file. This app asks for a PRN of 1,
- * so every piece waits for its own notice before the next goes out.
+ * The sum of the end is the unsigned sum of every byte of the file. The pieces go out as the
+ * official app sends them for this watch: in batches of PRN pieces, written without response, with
+ * one notice awaited after each full batch; after a final partial batch the watch sends none, and
+ * the end follows at once.
  */
 object AssistTransfer {
     const val COMMAND = 0xD1
@@ -38,11 +41,29 @@ object AssistTransfer {
     /** The bytes in front of each piece: `D1 02 00`. */
     const val PIECE_HEADER = 3
 
-    /** The one PRN this app asks for: an acknowledgement after every single piece. */
-    const val ONE_PIECE_PER_NOTICE = 1
+    /** The PRN this app asks for, the official app's: an acknowledgement after every tenth piece. */
+    const val PREFERRED_PRN = 10
+
+    /** The PRNs the app can follow; a watch that grants another gets no piece. */
+    val ACCEPTED_PRN = 1..PREFERRED_PRN
+
+    /** `03 35`: the connection mode, written before a transfer. */
+    const val CONNECTION_COMMAND = 0x03
+    const val CONNECTION_KEY = 0x35
+    const val CHECK_MODE = 0
+    const val FAST_MODE = 1
+
+    fun connectionMode(mode: Int): ShortPacket =
+        ShortPacket(CONNECTION_COMMAND, CONNECTION_KEY, ByteArray(10).also { it[0] = mode.toByte() })
 
     /** IDO's read-only GPS status query (`02 A5`): answer `02 A5 <gps state> <AGPS valid u16>`. */
     val GPS_STATUS: ShortPacket get() = ShortPacket(0x02, 0xA5)
+
+    /**
+     * The GPS state taken for "at rest" until a push has recorded the watch's own: 0, "off". An
+     * assumption; a watch that reports another state gets no automatic push.
+     */
+    const val GPS_AT_REST = 0
 
     fun start(size: Int, name: String): ShortPacket {
         val ascii = name.toByteArray(Charsets.US_ASCII)
@@ -107,6 +128,9 @@ enum class AssistPushOutcome {
     /** Every piece was acknowledged and the watch accepted the end and its sum. */
     SUCCESS,
 
+    /** A connection mode request (`03 35`) got no answer; no transfer was started. */
+    NO_MODE_ANSWER,
+
     /** The watch did not answer the start in time; nothing else was written. */
     NO_START_ANSWER,
 
@@ -116,10 +140,10 @@ enum class AssistPushOutcome {
     /** The watch did not answer the PRN request, or refused it. */
     PRN_FAILED,
 
-    /** The watch wants more than one piece per acknowledgement; this app sends one at a time only, so it stopped before any piece. */
-    PRN_NOT_ONE,
+    /** The watch granted no PRN from 1 to 10; the app stopped before any piece. */
+    PRN_UNUSABLE,
 
-    /** A piece got no notice in time. */
+    /** A batch of pieces got no notice in time. */
     NO_NOTICE,
 
     /** A notice carried an error, or an offset that does not match what was sent. */

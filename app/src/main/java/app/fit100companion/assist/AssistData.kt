@@ -18,7 +18,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 
 /**
- * GPS assist data on the phone (`fit100-companion-agps/report.md`, section 7): the four
+ * GPS assist data on the phone (`docs/fit100-protocol.md`, section 3.5): the four
  * prediction files downloaded and checked, merged into the watch's `EPO.DAT`, kept with their
  * times, and the record of every push, which says how current the watch's data is and when the
  * user may push again ([AssistPolicy]).
@@ -141,7 +141,7 @@ data class CachedAssist(
 @Serializable
 data class AssistAttempt(
     val atMillis: Long,
-    /** Always true since updates are by hand only; false in records of automatic updates of earlier app versions. */
+    /** True when the user started it; false when a sync did. */
     val manual: Boolean,
     /** An [app.fit100companion.protocol.assist.AssistPushOutcome] name, or why it never reached the watch. */
     val outcome: String,
@@ -195,10 +195,10 @@ enum class AssistStatus {
 }
 
 /**
- * When assist data may be pushed: only by the user's own "update now", never by a sync or at app
- * start, so the user is there for the whole transfer. The status says how current the watch's
- * data is (due when less than a day is left) so the user can decide; once a push succeeded, the
- * next is possible a day later at the earliest.
+ * When assist data may be pushed: by the user's "update now", and after a complete sync when the
+ * data was never sent or the last push is a day old, so the next workout is covered (the data is
+ * valid for three days from its generation). The status says how current the watch's data is; once
+ * a push succeeded, the next is possible a day later at the earliest.
  */
 object AssistPolicy {
     val REFRESH_BEFORE: Duration = 1.days
@@ -223,6 +223,9 @@ object AssistPolicy {
         record.lastSuccess?.let { it.atMillis + MIN_GAP.inWholeMilliseconds }?.takeIf { it > nowMillis }
 
     fun manualReady(record: AssistRecord, nowMillis: Long): Boolean = nextManualMillis(record, nowMillis) == null
+
+    /** A complete sync sends fresh data when this is true: never sent, or the last push at least [MIN_GAP] old. */
+    fun refreshDue(record: AssistRecord, nowMillis: Long): Boolean = manualReady(record, nowMillis)
 
     /** The cached download must be renewed before a push. */
     fun needsDownload(record: AssistRecord, nowMillis: Long): Boolean {

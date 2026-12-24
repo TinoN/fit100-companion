@@ -33,11 +33,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.fit100companion.R
 import app.fit100companion.insights.Vo2MaxTrend
-import java.time.format.DateTimeFormatter
+import app.fit100companion.ui.components.uiDatePattern
 import kotlin.math.max
 
-private val shortDate = DateTimeFormatter.ofPattern("d MMM")
-private val dayDate = DateTimeFormatter.ofPattern("EEE d MMM")
+private val shortDate get() = uiDatePattern("d MMM")
+private val dayDate get() = uiDatePattern("EEE d MMM")
 
 /** Lines and dots get crowded beyond this many estimates; then only the latest gets a dot. */
 private const val MAX_DOTS = 40

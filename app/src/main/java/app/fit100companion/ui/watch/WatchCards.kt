@@ -53,12 +53,13 @@ import app.fit100companion.sync.TypeStatus
 import app.fit100companion.sync.WatchPhase
 import app.fit100companion.sync.WatchUiState
 import app.fit100companion.ui.components.AppIcons
-import kotlinx.coroutines.launch
+import app.fit100companion.ui.components.uiDateTime
+import app.fit100companion.ui.components.uiTime
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.coroutines.launch
 
 /** The watch card in Profile: pairing, syncing, status and details. */
 @Composable
@@ -262,9 +263,9 @@ private fun lastSyncText(millis: Long?, clock: Clock): String {
     millis ?: return stringResource(R.string.watch_never_synced)
     val at = Instant.ofEpochMilli(millis).atZone(clock.zone)
     val formatted = if (at.toLocalDate() == LocalDate.now(clock)) {
-        at.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
+        at.format(uiTime(FormatStyle.SHORT))
     } else {
-        at.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT))
+        at.format(uiDateTime(FormatStyle.SHORT))
     }
     return stringResource(R.string.watch_last_sync, formatted)
 }

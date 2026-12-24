@@ -21,18 +21,19 @@ See [NOTICE](NOTICE).
 - **Calendar** of your training history, and editable daily goals.
 - **Sleep, heart rate and VO2max** trends from the watch's own values.
 - **Live heart rate** from the watch, with recordings kept on the phone.
-- **Meditation timer** with gongs, an optional Metta part, and every sit in the calendar.
+- **Meditation timer** with gongs in one of two tones, an optional Metta part, and every sit in the calendar.
 - **Import** of GPX, TCX and FIT files, one, many or a whole folder, so history recorded elsewhere lives on the phone too.
 - **Complete export** of a session as FIT, TCX, GPX or a lossless JSON archive, not just the route.
+- **Several activities at once**: pick them in the list and share one file each, in one format.
 - **Export of everything at once**, and a **full backup** the app restores without loss.
-- **GPS assist data** for faster GPS fixes, sent to the watch only when you tap "Update now".
+- **GPS assist data** for faster GPS fixes, sent to the watch after a sync when the last update is a day old, or when you tap "Update now".
 
 ## Your data stays on your phone
 
 The app uses the network in two optional ways only:
 
 - **Map background**: when you turn it on, route maps load OpenStreetMap tiles, so the tile server sees which map area is shown, never your track.
-- **GPS assist data**: only when you tap "Update now", the app downloads four public satellite-orbit prediction files anonymously over HTTPS; nothing about you or your watch is sent, and the request carries no app name.
+- **GPS assist data**: once a download address is set up, when you tap "Update now" or after a sync that finds the data a day old or never sent, the app downloads four public satellite-orbit prediction files anonymously over HTTPS; nothing about you or your watch is sent, and the request carries no app name.
   The source is Rx Networks' StarCourse service, a third-party commercial service; it is not an official free source and may change or stop working.
   - The feature needs a data source first: the app comes without one.
     In Profile, on the GPS assist card, "Read address from IDO's SDK" reads it with one tap from IDO's own public SDK on GitHub, or "Enter address by hand" takes it pasted in.
@@ -47,7 +48,7 @@ Without either, the app makes no network requests at all.
 
 1. On your Android phone (Android 8 or newer), allow installing apps from unknown sources: Settings, then Apps, then Special app access, then "Install unknown apps", and allow your browser or file manager.
    Android may instead ask for this permission when you open the APK in step 3.
-2. Download the latest APK (`fit100-companion-<version>-<date>.apk`) from the [Releases page](https://github.com/TinoN/fit100-companion/releases) to the phone.
+2. Download the latest APK (`fit100-companion-<version>.apk`) from the [Releases page](https://github.com/TinoN/fit100-companion/releases) to the phone.
 3. Open the downloaded file and tap "Install".
 4. Open Fit100 Companion.
 5. In Profile, tap "Pair watch", choose your Fit100 M, and confirm the PIN shown on the watch.

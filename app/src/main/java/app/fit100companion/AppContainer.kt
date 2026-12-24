@@ -43,6 +43,7 @@ import app.fit100companion.importer.DocumentTreeLister
 import app.fit100companion.importer.FileImport
 import app.fit100companion.importer.SessionImport
 import app.fit100companion.meditation.AndroidGongPlayer
+import app.fit100companion.meditation.GongPlayer
 import app.fit100companion.meditation.DoNotDisturb
 import app.fit100companion.meditation.MeditationService
 import app.fit100companion.meditation.MeditationSits
@@ -100,6 +101,8 @@ class AppContainer(
     val meditationSits: MeditationSits,
     /** The timer's last setup. */
     val meditationSettings: MeditationSettings,
+    /** Sounds the chosen gong tone on the meditation screen; the sits have their own player. */
+    val gongPreview: GongPlayer,
     /** Whether the app may switch Do Not Disturb on for a sit; null where it never can. */
     val quietAccess: QuietAccess?,
     /** Everything on the phone, as exports and the full backup read it. */
@@ -194,10 +197,11 @@ class AppContainer(
                     if (e is CancellationException) throw e
                 }
             }
+            val meditationSettings = PreferenceMeditationSettings(app)
             val quiet = DoNotDisturb(app).also { it.restoreLeftover() }
             val sits = MeditationSits(
                 store = meditations,
-                gongs = AndroidGongPlayer(app),
+                gongs = AndroidGongPlayer(app) { meditationSettings.preferences.value.tone },
                 quiet = quiet,
                 // The sit consumes the live heart rate as the live screen does: its own connection,
                 // never while a sync runs.
@@ -234,7 +238,8 @@ class AppContainer(
                 goals = PreferenceGoalSettings(app),
                 meditations = meditations,
                 meditationSits = sits,
-                meditationSettings = PreferenceMeditationSettings(app),
+                meditationSettings = meditationSettings,
+                gongPreview = AndroidGongPlayer(app) { meditationSettings.preferences.value.tone },
                 quietAccess = quiet,
                 dataExchange = exchange,
                 exportMetadata = metadata,

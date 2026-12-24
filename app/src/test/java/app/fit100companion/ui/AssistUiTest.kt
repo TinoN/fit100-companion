@@ -92,7 +92,7 @@ class AssistUiTest {
         compose.onNodeWithTag("assist-status").assertTextContains("Current on your watch until", substring = true)
         compose.onNodeWithTag("assist-update").assertIsNotEnabled()
         compose.onNodeWithTag("assist-share").assertIsDisplayed()
-        compose.onNodeWithTag("assist-manual").assertTextContains("never during or after a sync", substring = true)
+        compose.onNodeWithTag("assist-manual").assertTextContains("After a sync, the app also sends fresh data", substring = true)
         compose.onNodeWithTag("toggle-assist-auto").assertDoesNotExist()
         compose.snapshot("assist-current")
         assertEquals(emptyList(), controller.actions)

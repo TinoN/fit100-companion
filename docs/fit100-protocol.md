@@ -109,7 +109,7 @@ Each one is enforced in code and covered by a test, and none may be relaxed with
    Connect on "Sync now" (or an equivalent explicit action), and always disconnect when the round ends.
    No background polling, no auto-reconnect loops.
    The one standing permission is the user's opt-in "Sync every day" (off by default): once a day it starts the very same sync as "Sync now", never while a sync runs, with the same limits; it changes who starts the sync, not what goes over the air.
-   The GPS assist update ([section 3.5](#35-gps-assist-data-the-file-transfer-d1)) connects on the user's "Update now"; once one such update succeeded, a due update may follow a complete sync on a connection of its own (the user can turn that off), at most once a day.
+   The GPS assist update ([section 3.5](#35-gps-assist-data-the-file-transfer-d1)) connects on the user's "Update now"; a due update also follows a complete sync on a connection of its own, at most once a day.
 2. **Only the trialled framed traffic.**
    The Fit100 M lists the V3 sync in its feature tables ([section 4](#4-feature-tables)), but a framed feature is safe here only once it was trialled on this watch.
    The only framed traffic allowed is the sync round of [section 6](#6-the-sync-round): announce, fetch, close.
@@ -163,7 +163,7 @@ Each one is enforced in code and covered by a test, and none may be relaxed with
 13. **Keep writes small.**
     No phone write of the sync so far exceeded 114 bytes, and the watch never sent a notification larger than 244 bytes.
     Cut every framed request into pieces of at most 244 bytes, even when the link would allow more, until a larger write is proven safe.
-    The GPS assist transfer's pieces are short packets of at most 244 bytes too (`D1 02 00` and up to 241 file bytes); they are the largest writes the app sends, and the first on-device update is their trial.
+    The GPS assist transfer's pieces are short packets of at most 244 bytes too (`D1 02 00` and up to 241 file bytes); they are the largest writes the app sends.
 14. **Log everything the user might need to share.**
     Every request, answer, silence, stall and recovery goes into the shareable sync log, with every byte of training and GPS answers, so a problem can be diagnosed without another sync.
 
@@ -175,7 +175,7 @@ These are the values of the rebuilt layer, fixed in `sync/Pacing.kt` unless an o
 | --- | --- | --- |
 | Quiet pause between exchanges of the sync | 300 ms (was 750 ms) | `Pacing.PAUSE` |
 | Quiet time before each fetch (pause included) | the pause, 300 ms (was 1.5 s) | `Pacing.QUIET_BEFORE_FETCH` |
-| Quiet pause between steps of the GPS assist push | 750 ms | `Pacing.ASSIST_PAUSE` |
+| Quiet pause before each command of the GPS assist push (its pieces are not paced) | 150 ms (was 750 ms, before every write) | `Pacing.ASSIST_PAUSE` |
 | First frame of a fetch answer | 15 s | `Pacing.FETCH_FIRST_FRAME` |
 | First frame of any other framed answer | 10 s | `Pacing.FRAMED_FIRST_FRAME` |
 | End of a fetch answer | when its record holds the bytes its header declares | `DeclaredRecordSize` |
@@ -190,8 +190,8 @@ These are the values of the rebuilt layer, fixed in `sync/Pacing.kt` unless an o
 | Stored days or nights per daily type, and further workouts or tracks, per sync (history phase) | at most 14 | `Pacing.MAX_STORED_RECORDS` |
 | History phase | no fetch starts later than 5 min after it began | `Pacing.HISTORY_BUDGET` |
 | Connect, discover, pair, other GATT steps | 20 s, 15 s, 60 s, 10 s | `ConnectTimeouts` |
-| GPS assist transfer: answer to its start; to its PRN request; notice after each piece; answer to its end | 10 s; 4 s; 5 s; 10 s | `Pacing.ASSIST_START_ANSWER`, `ASSIST_ANSWER`, `ASSIST_NOTICE`, `ASSIST_END_ANSWER` |
-| GPS assist transfer, whole push | at most 10 min (about 4 to 5 min for the four-file `EPO.DAT`) | `Pacing.ASSIST_BUDGET` |
+| GPS assist transfer: answer to its start; to a connection mode or PRN request; notice after a batch; answer to its end; watch event after that | 10 s; 4 s; 5 s; 10 s; 3 s | `Pacing.ASSIST_START_ANSWER`, `ASSIST_ANSWER`, `ASSIST_NOTICE`, `ASSIST_END_ANSWER`, `ASSIST_EVENT` |
+| GPS assist transfer, whole push | at most 60 s | `Pacing.ASSIST_BUDGET` |
 
 For comparison, the stable Gadgetbridge build 4 kept one command in flight, sent the next after the answer or after at most 2 s, and left 150 ms between commands; its sync gave each type 30 s.
 
@@ -336,21 +336,32 @@ The missed `0x37` acknowledgement did not visibly disturb any sync, but the rebu
 
 The Fit100 M reports IDO's GNSS platform 3 ("ICOE") in its device info (`02 01` byte 19 of the frame, `0x03`; byte 12 is the SoC platform, `0x62` = SiFli) (**Confirmed** value, meaning **Derived** from IDO's SDK).
 For that platform the watch maker's SDK merges four 3-day orbit prediction files (`f1e1{J,G,E,C}3.pgl`) into one `EPO.DAT`: a header `10 <count> <total size u32>`, one 38-byte index entry per file (30-byte zero-padded name, offset u32, size u32), then the files unchanged (**Confirmed** against IDO's own native merge on the same files).
-The phone sends it with the watch's file transfer, as the official app does for this watch (**Derived** from the official app's own code and schema; **Confirmed** on the device: all 289 pieces of a 69,466-byte file acknowledged, and the watch's "assist valid" went from 0 to 1):
+The phone sends it with the watch's file transfer, as the official app does for this watch.
+The flow below is the fast one (**Confirmed** on the device with the app's own push: the whole file goes over very quickly).
+What else it rests on:
+
+- **Confirmed** on the device with the app's earlier slow push (one piece per acknowledgement, 750 ms before every write): all 289 pieces of a 69,466-byte file acknowledged, and the watch's "assist valid" went from 0 to 1. It took minutes.
+- **Confirmed** by a capture of the official app pushing the same file (6.5 s for the whole job): batches of 10 pieces with one notice each, a final partial batch without one, `D1 03` 0.1 s later, then a `07 40 2c` event that it acknowledges with `07 40 01`. The capture holds only the end of the push, not its opening commands.
+- **Confirmed** on the device for a watch face, with a test tool: the same commands (`03 35 00`, `03 35 01`, `D1 01`, `D1 05 0A`) and batched flow carried a whole file.
+- **Derived** from the official app's code: it opens the assist transfer with these commands too. It also reads the MTU (`02 F0`), which the app leaves out because the link already tells it the write size.
 
 | Step | Write to `0x0AF6` | Answer on `0x0AF7` |
 | --- | --- | --- |
 | GPS status, read only | `02 A5` | `02 A5 <gps state> <assist valid u16>` |
+| Connection mode: check, then fast | `03 35 00` and `03 35 01`, each padded with zeros to 12 bytes | `03 35 ...` (its bytes are only logged) |
 | Start | `D1 01 FF <size u32> 00 <"EPO.DAT", 12 bytes zero-padded>` (20 bytes) | `D1 01 <error>` |
-| Pieces per acknowledgement | `D1 05 01` | `D1 05 <error> <granted>` |
-| One piece | `D1 02 00 <up to 241 bytes>` | `D1 02 <error> <check 4 B> <offset 4 B>` after every granted-th piece |
-| End | `D1 03 <unsigned sum of all file bytes, u32>` | `D1 03 <error>` |
+| Pieces per acknowledgement | `D1 05 0A` | `D1 05 <error> <granted>` |
+| Pieces, written without response | `D1 02 00 <up to 241 bytes>` | `D1 02 <error> <check 4 B> <offset 4 B>` after every granted-th piece |
+| End | `D1 03 <unsigned sum of all file bytes, u32>` | `D1 03 <error>`, then a `07 40` event |
 
-The app asks for one piece per acknowledgement and sends the next piece only after the watch's notice for the one before confirmed its offset, with a 750 ms pause before every write (its own, `Pacing.ASSIST_PAUSE`: the sync's shorter pause does not apply to it); a watch that grants another count gets no piece at all.
+The app follows a granted count from 1 to 10; with any other it sends no piece.
+It writes one batch at once, each write only after the phone's BLE stack took the one before, and waits for the notice, whose offset must equal the bytes sent.
+After a final partial batch the watch sends no notice, so the end follows at once.
 Any missing or refusing answer ends the transfer there and nothing is resent; Stop ends it at once.
 It runs on a connection of its own, after the connect sequence and never after a sync round, at most once per connection.
-The official app first switches the connection to fast mode (`03 35`) and asks for 10 pieces per acknowledgement; this app does neither.
-The transfer takes about four minutes, so it starts only when the user taps "Update now": no sync starts, schedules or queues it, during or after the sync, so the user is there for all of it and a sync can never start or end it by accident.
+The user starts it with "Update now", and a complete sync (by hand or daily) starts it by itself when a download address is set up and no update was ever sent or the last successful one is at least a day old.
+The automatic one follows a 3 s pause after the sync's connection closed, and writes nothing but the status query unless the GPS state is the one an earlier update found at rest (`0` while none is recorded, an assumption).
+It never changes the sync's outcome; a failure shows on the card and the next sync tries again.
 The watch itself warns when its GPS data is old; the app's GPS assist card shows how long the data on the watch is valid.
 
 ### 3.6 Language and units (`03 11`)
@@ -1110,7 +1121,7 @@ Where each part lives in `core/protocol` today:
 | Sync round, workout and track queues, recovery, empty and silent types | `sync/WatchSync.kt` |
 | The history phase after the round (section 6.5) | `sync/HistoryPhase.kt` (`HistoryPhase`, `HistoryResult`) |
 | Days the watch no longer held since the last finished sync (another app took them, section 10) | `sync/MissedDays.kt` |
-| GPS assist data (section 3.5): the `.pgl` header, the `EPO.DAT` merge, the `D1` transfer's bytes, and the push one piece per acknowledgement | `assist/AssistFiles.kt`, `assist/AssistTransfer.kt`, `WatchSession.pushAssistFile`; app `assist/AssistData.kt` (download, checksum, cache, when an update is due), `sync/WatchSyncManager.kt` |
+| GPS assist data (section 3.5): the `.pgl` header, the `EPO.DAT` merge, the `D1` transfer's bytes, and the push in batches of pieces | `assist/AssistFiles.kt`, `assist/AssistTransfer.kt`, `WatchSession.pushAssistFile`; app `assist/AssistData.kt` (download, checksum, cache, when an update is due), `sync/WatchSyncManager.kt` |
 | What a record is a copy of (its identity), empty answers, the kind a kept record has | `parse/RecordIdentity.kt`, `parse/KeptKind.kt` |
 | What the phone keeps: superset rules for days, nights and readings | `core/model` `DailyActivity.kt`, `DailyHealth.kt` (`covers`, `mergedOnto`); `core/data` `TrainingRepository.kt` |
 | Sync header, record reassembly | `parse/SyncAnswerHeader.kt`, `parse/SyncRecordAssembler.kt` |

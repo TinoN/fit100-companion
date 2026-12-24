@@ -1,5 +1,8 @@
 package app.fit100companion.ui
 
+import androidx.compose.ui.test.assertIsSelected
+import app.fit100companion.meditation.GongTone
+import app.fit100companion.meditation.FakeGongPlayer
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -105,6 +108,8 @@ class MeditationUiTest {
         )
     }
 
+    private val preview = FakeGongPlayer(now = { 0L })
+
     private fun launch(paired: Boolean = false, quietGranted: Boolean = true, sampleMode: Boolean = false) {
         val controller = FakeWatchController(if (paired) WatchUiState(PairedWatch("C0:FF:EE:00:00:01", "FIT100 M")) else WatchUiState())
         val container = testContainer(
@@ -113,6 +118,7 @@ class MeditationUiTest {
             meditations = store,
             sits = testSits(store, quiet = quiet),
             meditationSettings = settings,
+            gongPreview = preview,
             quietAccess = FakeQuietAccess(quietGranted),
         )
         // A frame loop that never ends would keep these whole-app tests from going idle; the ring has its own test.
@@ -146,6 +152,20 @@ class MeditationUiTest {
         compose.snapshot("meditation-setup-metta")
 
         assertEquals(MeditationPreferences(mainMinutes = 50, metta = true, mettaMinutes = 15, settleSeconds = 7), settings.preferences.value)
+    }
+
+    @Test
+    fun `a tap on a gong tone picks it and sounds it once, the chosen one too`() {
+        launch()
+        compose.onNodeWithTag("meditation").performScrollToNode(hasTestTag("meditation-tone-deep"))
+        compose.onNodeWithTag("meditation-tone-bright").assertIsSelected()
+        compose.snapshot("meditation-tone")
+        compose.onNodeWithTag("meditation-tone-deep").performClick()
+        compose.onNodeWithTag("meditation-tone-deep").assertIsSelected()
+        assertEquals(GongTone.DEEP, settings.preferences.value.tone)
+        assertEquals(1, preview.struck.size)
+        compose.onNodeWithTag("meditation-tone-deep").performClick()
+        assertEquals(2, preview.struck.size)
     }
 
     @Test

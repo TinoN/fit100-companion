@@ -58,10 +58,12 @@ import app.fit100companion.export.bulk.PortableExportPlan
 import app.fit100companion.ui.activities.restoredNothingNew
 import app.fit100companion.ui.activities.restoredSentences
 import app.fit100companion.ui.components.AppIcons
+import app.fit100companion.ui.components.InUiLocale
+import app.fit100companion.ui.components.uiDate
+import app.fit100companion.ui.components.uiDateTime
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 /** The two ways to take all data elsewhere: the portable export for other apps, and the full backup for this app. */
@@ -356,38 +358,42 @@ private fun restoreMessage(outcome: DataExportState.Outcome.Restored): String {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DaysDialog(first: LocalDate, last: LocalDate, onPick: (LocalDate, LocalDate) -> Unit, onDismiss: () -> Unit) {
-    fun LocalDate.millis(): Long = atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
-    fun Long.date(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
-    val firstMillis = first.millis()
-    val lastMillis = last.millis()
-    // Only days the phone holds anything for can be picked.
-    val state = rememberDateRangePickerState(
-        initialSelectedStartDateMillis = firstMillis,
-        initialSelectedEndDateMillis = lastMillis,
-        initialDisplayedMonthMillis = lastMillis,
-        selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis in firstMillis..lastMillis
+    InUiLocale {
+        fun LocalDate.millis(): Long = atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
+        fun Long.date(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
+        val firstMillis = first.millis()
+        val lastMillis = last.millis()
+        // Only days the phone holds anything for can be picked.
+        val state = rememberDateRangePickerState(
+            initialSelectedStartDateMillis = firstMillis,
+            initialSelectedEndDateMillis = lastMillis,
+            initialDisplayedMonthMillis = lastMillis,
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis in firstMillis..lastMillis
 
-            override fun isSelectableYear(year: Int) = year in first.year..last.year
-        },
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                enabled = state.selectedStartDateMillis != null,
-                onClick = {
-                    val from = state.selectedStartDateMillis!!.date()
-                    onPick(from, state.selectedEndDateMillis?.date() ?: from)
-                },
-                modifier = Modifier.testTag("export-days-apply"),
-            ) { Text(stringResource(R.string.filter_apply)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.filter_cancel)) } },
-    ) {
-        DateRangePicker(state = state, modifier = Modifier.weight(1f), showModeToggle = false, title = {
-            Text(stringResource(R.string.export_days_title), modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp))
-        })
+                override fun isSelectableYear(year: Int) = year in first.year..last.year
+            },
+        )
+        DatePickerDialog(
+            onDismissRequest = onDismiss,
+            confirmButton = {
+                TextButton(
+                    enabled = state.selectedStartDateMillis != null,
+                    onClick = {
+                        val from = state.selectedStartDateMillis!!.date()
+                        onPick(from, state.selectedEndDateMillis?.date() ?: from)
+                    },
+                    modifier = Modifier.testTag("export-days-apply"),
+                ) { Text(stringResource(R.string.filter_apply)) }
+            },
+            dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.filter_cancel)) } },
+        ) {
+            InUiLocale {
+                DateRangePicker(state = state, modifier = Modifier.weight(1f), showModeToggle = false, title = {
+                    Text(stringResource(R.string.export_days_title), modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp))
+                })
+            }
+        }
     }
 }
 
@@ -420,10 +426,10 @@ private fun Muted(text: String, modifier: Modifier = Modifier) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
 }
 
-private val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+private val dateFormat get() = uiDate(FormatStyle.MEDIUM)
 
 private fun longDate(date: LocalDate): String = dateFormat.format(date)
 
-private val dateTimeFormat = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+private val dateTimeFormat get() = uiDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
 
 private fun dateTime(millis: Long): String = dateTimeFormat.format(Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()))

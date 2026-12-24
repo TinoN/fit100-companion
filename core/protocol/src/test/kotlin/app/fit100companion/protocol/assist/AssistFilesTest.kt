@@ -8,7 +8,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * IDO's EPO.DAT container and the `.pgl` header (`fit100-companion-agps/report.md`, section 7).
+ * IDO's EPO.DAT container and the `.pgl` header (`docs/fit100-protocol.md`, section 3.5).
  * The layout was checked byte for byte against IDO's own native merge of four real files; these
  * tests pin it with synthetic files, since the real ones are a subscriber's data.
  */

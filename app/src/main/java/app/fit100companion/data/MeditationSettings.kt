@@ -2,6 +2,7 @@ package app.fit100companion.data
 
 import android.content.Context
 import androidx.core.content.edit
+import app.fit100companion.meditation.GongTone
 import app.fit100companion.meditation.MeditationPlan
 import app.fit100companion.meditation.SitOptions
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * How the user last set up the meditation timer, kept for the next sit. On a new phone: an hour
  * of Vipassana, Metta off (10 minutes once turned on), 8 s to settle, heart rate not recorded and
- * Do Not Disturb on, where the phone lets the app.
+ * Do Not Disturb on, where the phone lets the app, with the bright gong.
  */
 data class MeditationPreferences(
     val mainMinutes: Int = MeditationPlan.DEFAULT_MAIN_MINUTES,
@@ -20,6 +21,7 @@ data class MeditationPreferences(
     val settleSeconds: Int = MeditationPlan.DEFAULT_SETTLE_SECONDS,
     val recordHeartRate: Boolean = false,
     val quiet: Boolean = true,
+    val tone: GongTone = GongTone.BRIGHT,
 ) {
     /** The same, with every number within the timer's limits. */
     fun limited(): MeditationPreferences = copy(
@@ -56,6 +58,7 @@ class PreferenceMeditationSettings(context: Context) : MeditationSettings {
             settleSeconds = prefs.getInt(KEY_SETTLE, defaults.settleSeconds),
             recordHeartRate = prefs.getBoolean(KEY_HEART_RATE, defaults.recordHeartRate),
             quiet = prefs.getBoolean(KEY_QUIET, defaults.quiet),
+            tone = GongTone.entries.find { it.name == prefs.getString(KEY_TONE, null) } ?: defaults.tone,
         ).limited(),
     )
     override val preferences: StateFlow<MeditationPreferences> = current.asStateFlow()
@@ -69,6 +72,7 @@ class PreferenceMeditationSettings(context: Context) : MeditationSettings {
             putInt(KEY_SETTLE, limited.settleSeconds)
             putBoolean(KEY_HEART_RATE, limited.recordHeartRate)
             putBoolean(KEY_QUIET, limited.quiet)
+            putString(KEY_TONE, limited.tone.name)
         }
         current.value = limited
     }
@@ -81,6 +85,7 @@ class PreferenceMeditationSettings(context: Context) : MeditationSettings {
         const val KEY_SETTLE = "settle_seconds"
         const val KEY_HEART_RATE = "record_heart_rate"
         const val KEY_QUIET = "quiet"
+        const val KEY_TONE = "gong_tone"
     }
 }
 

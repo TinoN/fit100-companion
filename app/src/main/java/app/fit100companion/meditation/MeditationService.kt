@@ -17,13 +17,15 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import app.fit100companion.R
 import app.fit100companion.ble.BluetoothPermissions
+import app.fit100companion.ui.components.uiLocale
 import app.fit100companion.ui.watch.SyncNotifications
+import java.text.SimpleDateFormat
+import java.util.Date
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import java.util.Date
 
 /** What [MeditationService] needs from the app. */
 interface MeditationServiceHost {
@@ -145,7 +147,7 @@ class MeditationService : Service() {
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
         if (state is SitState.Running) {
             val nextGong = roundedNextGong(state)
-            val at = DateFormat.getTimeFormat(this).format(Date(nextGong))
+            val at = SimpleDateFormat(if (DateFormat.is24HourFormat(this)) "HH:mm" else "h:mm a", uiLocale()).format(Date(nextGong))
             val (title, text) = when (state.position.phase) {
                 SitPhase.SETTLING -> R.string.meditation_phase_settling to getString(R.string.meditation_notification_settling)
                 SitPhase.MAIN -> R.string.meditation_phase_main to getString(
